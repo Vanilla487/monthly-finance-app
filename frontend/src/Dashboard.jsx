@@ -32,8 +32,9 @@ function net(statement) {
   return (statement.total_in || 0) - statement.total
 }
 
-function formatNet(value) {
-  return `${value < 0 ? '−' : '+'}${formatTotal(Math.abs(value))}`
+// Net shows direction by color only; the sign is kept for screen readers.
+function netLabel(value) {
+  return `Net ${value < 0 ? 'minus' : 'plus'} ${formatTotal(Math.abs(value))}`
 }
 
 function formatTotal(total) {
@@ -151,7 +152,9 @@ function Dashboard({ onUploadClick, onStatementClick, onAddAccountClick, onCateg
             <div key={s.id} className="statement-card" {...clickableCard(() => onStatementClick(s.id))}>
               <div className="card-header">
                 <div className="card-total">
-                  <h2 className={net(s) < 0 ? 'amount-negative' : 'amount-in'}>{formatNet(net(s))}</h2>
+                  <h2 className={net(s) < 0 ? 'amount-negative' : 'amount-in'} aria-label={netLabel(net(s))}>
+                    {formatTotal(Math.abs(net(s)))}
+                  </h2>
                 </div>
                 
                 <span className={`bank-badge bank-${s.bank_type}`}>

@@ -233,8 +233,12 @@ function MoneySummary({ totalOut, totalIn }) {
   return (
     <div className="money-headline">
       <span className="money-headline-label">Net</span>
-      <span className={`money-headline-net ${net < 0 ? 'amount-negative' : 'amount-in'}`}>
-        {net < 0 ? '−' : '+'}{formatAmount(Math.abs(net))}
+      {/* Direction is shown by color only; the sign is kept for screen readers. */}
+      <span
+        className={`money-headline-net ${net < 0 ? 'amount-negative' : 'amount-in'}`}
+        aria-label={`${net < 0 ? 'minus' : 'plus'} ${formatAmount(Math.abs(net))}`}
+      >
+        {formatAmount(Math.abs(net))}
       </span>
       <span className="money-headline-flow">
         In {formatAmount(totalIn)} · Out {formatAmount(totalOut)}
