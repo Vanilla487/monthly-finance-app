@@ -13,7 +13,7 @@ function CategoryPills({ categories, selected, onSelect }) {
     return (
       <button
         className="category-pill selected"
-        style={{ '--pill-color': `var(--cat-${selected.color})`, '--pill-ink': `var(--cat-${selected.color}-ink)` }}
+        style={{ '--pill-color': `var(--cat-${selected.color})` }}
         onClick={() => onSelect(null)}
       >
         <span className="dot" />
@@ -28,7 +28,7 @@ function CategoryPills({ categories, selected, onSelect }) {
         <button
           key={cat.id}
           className="category-pill"
-          style={{ '--pill-color': `var(--cat-${cat.color})`, '--pill-ink': `var(--cat-${cat.color}-ink)` }}
+          style={{ '--pill-color': `var(--cat-${cat.color})` }}
           onClick={() => onSelect(cat)}
         >
           <span className="dot" />

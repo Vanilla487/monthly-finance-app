@@ -43,19 +43,19 @@
   --negative-subtle: #fef2f2;
   --negative-border: #fecaca;
   --warning: #b45309;
+  --warning-hover: #92400e;
   --warning-subtle: #fffbeb;
 
-  /* ---- Category palette (names match backend/categoryColors.js) ----
-     --cat-*-ink is the text color to use on a solid fill of that color. */
-  --cat-red: #ef4444;     --cat-red-ink: var(--ink);
-  --cat-orange: #ff5200;  --cat-orange-ink: var(--ink);
-  --cat-yellow: #ffbe0b;  --cat-yellow-ink: var(--ink);
-  --cat-green: #017a39;   --cat-green-ink: var(--ink-inverse);
-  --cat-teal: #0d9488;    --cat-teal-ink: var(--ink);
-  --cat-blue: #3a86ff;    --cat-blue-ink: var(--ink);
-  --cat-purple: #8338ec;  --cat-purple-ink: var(--ink-inverse);
-  --cat-pink: #ff006e;    --cat-pink-ink: var(--ink);
-  --cat-grey: #6b7280;    --cat-grey-ink: var(--ink-inverse);
+  /* ---- Category palette (names match backend/categoryColors.js) ---- */
+  --cat-red: #ef4444;
+  --cat-orange: #ff5200;
+  --cat-yellow: #ffbe0b;
+  --cat-green: #017a39;
+  --cat-teal: #0d9488;
+  --cat-blue: #3a86ff;
+  --cat-purple: #8338ec;
+  --cat-pink: #ff006e;
+  --cat-grey: #6b7280;
 
   /* ---- Bank brand colors ---- */
   --bank-n26: #5eb4a2;

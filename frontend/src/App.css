@@ -48,11 +48,11 @@
 .category-pill.selected {
   background: var(--pill-color);
   border-color: var(--pill-color);
-  color: var(--pill-ink, var(--ink-inverse));
+  color: var(--ink-inverse);
 }
 
 .category-pill.selected .dot {
-  background: var(--pill-ink, var(--ink-inverse));
+  background: var(--ink-inverse);
 }
 
 .transaction-row {
@@ -597,7 +597,6 @@
 
 .nav-bar-items:hover {
   color: var(--ink);
-  background: var(--surface-hover);
 }
 
 .statement-card:focus-visible {
@@ -644,7 +643,6 @@
 .plain-button:hover,
 .icon-button:hover {
   color: var(--ink);
-  background: var(--surface-hover);
 }
 
 .icon-button {
@@ -743,7 +741,7 @@
 }
 
 .uncategorized-hint:hover {
-  background: var(--warning-subtle);
+  color: var(--warning-hover);
 }
 
 .detail-summary-right {
@@ -805,6 +803,21 @@
   opacity: 1;
 }
 
+.donut-center-label {
+  position: absolute;
+  top: calc(50% + 28px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  transition: opacity 0.12s;
+}
+
+.donut-center-label.hidden {
+  opacity: 0;
+}
+
 .donut-center-hint .dot {
   width: 8px;
   height: 8px;
@@ -858,8 +871,7 @@
 }
 
 .week-tab.selected {
-  background: var(--action-primary);
-  color: var(--ink-inverse);
+  color: var(--ink);
 }
 
 .list-filters {
@@ -905,7 +917,6 @@
 }
 
 .plain-select:hover {
-  background-color: var(--surface-hover);
   color: var(--ink);
 }
 
@@ -972,7 +983,6 @@
 }
 
 .txn-category:hover {
-  background: var(--surface-hover);
   color: var(--ink);
 }
 
@@ -988,8 +998,7 @@
 
 .rule-icon:hover,
 .rule-icon:focus-visible {
-  color: var(--ink-secondary);
-  background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .rule-tooltip {
@@ -1258,53 +1267,53 @@
   margin-top: 4px;
 }
 
-.money-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 16px 0;
-}
-
-.money-stat {
+/* Net is the headline number; In and Out sit underneath it. */
+.money-headline {
   display: flex;
   flex-direction: column;
-  background: var(--surface-subtle);
-  border-radius: var(--radius-md);
-  padding: 10px 14px;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-8);
 }
 
-.money-stat-label {
-  font-size: var(--text-sm);
+.money-headline-label {
+  font-size: var(--text-xs);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
   color: var(--ink-muted);
 }
 
-.money-stat-value {
-  font-size: var(--text-lg);
-  font-weight: 600;
+.money-headline-net {
+  font-family: var(--heading);
+  font-size: var(--text-3xl);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-headline-flow {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .view-switch {
   display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
+  gap: var(--space-1);
   margin: 8px 0 12px;
 }
 
 .view-switch button {
   border: none;
-  background: transparent;
-  padding: 6px 14px;
-  font: inherit;
-  font-size: var(--text-sm);
+  background: none;
+  padding: 6px 16px;
+  border-radius: var(--radius-md);
+  font: 400 var(--text-md) var(--sans);
   color: var(--ink-muted);
   cursor: pointer;
 }
 
+.view-switch button:hover,
 .view-switch button.active {
-  background: var(--surface-hover);
   color: var(--ink);
-  font-weight: 600;
 }
 
 .refund-tag {
