@@ -84,6 +84,7 @@ function Donut({ categoryTotals, total, hoveredKey, onHover }) {
         <span className={hovered ? 'donut-center-value donut-center-value--category' : 'donut-center-value'}>
           {hovered ? formatAmount(hovered.total) : formatWholeAmount(total)}
         </span>
+        <span className={hovered ? 'donut-center-label hidden' : 'donut-center-label'}>spent</span>
         {/* Absolutely positioned so the total doesn't shift when this appears. */}
         <span className={hovered ? 'donut-center-hint visible' : 'donut-center-hint'} aria-live="polite">
           {hovered && (
@@ -230,21 +231,14 @@ function formatSignedAmount(t) {
 function MoneySummary({ totalOut, totalIn }) {
   const net = totalIn - totalOut
   return (
-    <div className="money-summary">
-      <div className="money-stat">
-        <span className="money-stat-label">Out</span>
-        <span className="money-stat-value">{formatAmount(totalOut)}</span>
-      </div>
-      <div className="money-stat">
-        <span className="money-stat-label">In</span>
-        <span className="money-stat-value amount-in">{formatAmount(totalIn)}</span>
-      </div>
-      <div className="money-stat">
-        <span className="money-stat-label">Net</span>
-        <span className={`money-stat-value ${net < 0 ? 'amount-negative' : 'amount-in'}`}>
-          {net < 0 ? '−' : '+'}{formatAmount(Math.abs(net))}
-        </span>
-      </div>
+    <div className="money-headline">
+      <span className="money-headline-label">Net</span>
+      <span className={`money-headline-net ${net < 0 ? 'amount-negative' : 'amount-in'}`}>
+        {net < 0 ? '−' : '+'}{formatAmount(Math.abs(net))}
+      </span>
+      <span className="money-headline-flow">
+        In {formatAmount(totalIn)} · Out {formatAmount(totalOut)}
+      </span>
     </div>
   )
 }

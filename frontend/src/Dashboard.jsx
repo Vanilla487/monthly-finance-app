@@ -27,6 +27,15 @@ function formatMonthLabel(month) {
   return { monthName: months[parseInt(monthNum, 10) - 1], year }
 }
 
+// Net = money in minus money out for the month.
+function net(statement) {
+  return (statement.total_in || 0) - statement.total
+}
+
+function formatNet(value) {
+  return `${value < 0 ? '−' : '+'}${formatTotal(Math.abs(value))}`
+}
+
 function formatTotal(total) {
   return new Intl.NumberFormat('de-DE', {
     style: 'currency',
@@ -141,7 +150,9 @@ function Dashboard({ onUploadClick, onStatementClick, onAddAccountClick, onCateg
           return (
             <div key={s.id} className="statement-card" {...clickableCard(() => onStatementClick(s.id))}>
               <div className="card-header">
-                <div className="card-total"><h2>{formatTotal(s.total)}</h2></div>
+                <div className="card-total">
+                  <h2 className={net(s) < 0 ? 'amount-negative' : 'amount-in'}>{formatNet(net(s))}</h2>
+                </div>
                 
                 <span className={`bank-badge bank-${s.bank_type}`}>
   <img src={BANK_LOGOS[s.bank_type]} alt={BANK_LABELS[s.bank_type] || s.bank_type} className={`bank-logo bank-logo-${s.bank_type}`}/>
@@ -151,14 +162,9 @@ function Dashboard({ onUploadClick, onStatementClick, onAddAccountClick, onCateg
               <span>
                   <strong className='card-month'>{monthName}</strong> <span className="card-year">{year}</span>
                 </span>
-              {s.total_in > 0 && (
-                <span className="card-flow">
-                  In {formatTotal(s.total_in)} · Net{' '}
-                  <span className={s.total_in - s.total < 0 ? 'amount-negative' : 'amount-in'}>
-                    {s.total_in - s.total < 0 ? '−' : '+'}{formatTotal(Math.abs(s.total_in - s.total))}
-                  </span>
-                </span>
-              )}
+              <span className="card-flow">
+                In {formatTotal(s.total_in || 0)} · Out {formatTotal(s.total)}
+              </span>
                 
               
               <CategoryBars breakdown={s.categoryBreakdown} total={s.total} />
