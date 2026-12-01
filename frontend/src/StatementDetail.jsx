@@ -56,7 +56,7 @@ function Donut({ categoryTotals, total, hoveredKey, onHover }) {
     <div className="donut">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         {categoryTotals.length === 0 && (
-          <circle cx={center} cy={center} r={radius} fill="none" stroke="#e2e8f0" strokeWidth={strokeWidth} />
+          <circle cx={center} cy={center} r={radius} fill="none" stroke="var(--track)" strokeWidth={strokeWidth} />
         )}
         {categoryTotals.map((cat, i) => {
           const key = keyOf(cat.categoryId)

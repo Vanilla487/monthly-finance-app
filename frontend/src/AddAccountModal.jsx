@@ -66,7 +66,7 @@ function AddAccountModal({ onCancel, onCreated }) {
 
       </div>
 
-      {error && <p style={{ color: '#dc2626' }}>{error}</p>}
+      {error && <p className="form-error">{error}</p>}
 
     
 

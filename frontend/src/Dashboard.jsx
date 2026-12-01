@@ -6,6 +6,21 @@ import apobankLogo from './assets/apobank.svg'
 const BANK_LOGOS = { n26: n26Logo, db: dbLogo, apobank: apobankLogo }
 const BANK_LABELS = { n26: 'N26', db: 'DB', apobank: 'apoBank' }
 
+// Cards are whole-surface click targets; make them reachable and usable by keyboard too.
+function clickableCard(onActivate) {
+  return {
+    role: 'button',
+    tabIndex: 0,
+    onClick: onActivate,
+    onKeyDown: (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        onActivate()
+      }
+    }
+  }
+}
+
 function formatMonthLabel(month) {
   const [year, monthNum] = month.split('-')
   const months = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -106,7 +121,7 @@ function Dashboard({ onUploadClick, onStatementClick, onAddAccountClick, onCateg
         </div>
       )}
       <div className="statement-grid">
-        <div className="statement-card" onClick={onUploadClick}>
+        <div className="statement-card" {...clickableCard(onUploadClick)} aria-label="Upload a new statement">
           <div className='card-header'>
             <div className="card-total"><h2>€0</h2></div>
              <div className="card-icon">↑</div>
@@ -124,7 +139,7 @@ function Dashboard({ onUploadClick, onStatementClick, onAddAccountClick, onCateg
         {visibleStatements.map((s) => {
           const { monthName, year } = formatMonthLabel(s.month)
           return (
-            <div key={s.id} className="statement-card" onClick={() => onStatementClick(s.id)}>
+            <div key={s.id} className="statement-card" {...clickableCard(() => onStatementClick(s.id))}>
               <div className="card-header">
                 <div className="card-total"><h2>{formatTotal(s.total)}</h2></div>
                 

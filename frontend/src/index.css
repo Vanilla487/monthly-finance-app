@@ -1,58 +1,115 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 
+/* ==========================================================================
+   Design tokens
+   Every color, font size, radius and shadow in the app comes from here.
+   Components should use these variables, never raw hex values.
+   ========================================================================== */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* ---- Surfaces ---- */
+  --surface-page: #f0f2f7;      /* page background behind the cards */
+  --surface-card: #ffffff;      /* cards, nav, modals, menus, inputs */
+  --surface-subtle: #f8fafc;    /* stat tiles, inline forms, row hover */
+  --surface-hover: #f1f5f9;     /* hover on plain buttons and menu items */
+  --surface-inverse: #0f172a;   /* tooltips */
+  --backdrop: rgba(15, 23, 42, 0.5);
 
-    
+  /* ---- Text ("ink") ---- */
+  --ink: #0f172a;               /* headings, names, amounts */
+  --ink-secondary: #475569;     /* body text, labels */
+  --ink-muted: #5b6b82;         /* dates, metadata — lightest gray allowed for text (≥4.8:1 on every surface) */
+  --ink-disabled: #94a3b8;      /* placeholders, decorative only — never body text */
+  --ink-inverse: #ffffff;       /* text on dark or colored fills */
+  --ink-inverse-secondary: #e2e8f0;
+  --ink-inverse-muted: #94a3b8;
 
-  --sans: 'Inter', sans-serif;
-  --heading:'DM Serif Display', serif;
+  /* ---- Borders and lines ---- */
+  --border: #e2e8f0;            /* inputs, cards, menus */
+  --border-subtle: #f1f5f9;     /* row dividers */
+  --border-strong: #cbd5e1;     /* dropzones, tags, focused inputs */
+  --track: #e2e8f0;             /* empty part of bar charts and the donut */
+
+  /* ---- Actions and feedback ---- */
+  --action-primary: #475569;
+  --action-primary-hover: #334155;
+  --focus-ring: #475569;
+  --link: #2563eb;
+  --accent: #0d9488;            /* avatar */
+
+  --positive: #017a39;          /* money in, success */
+  --negative: #dc2626;          /* money out of balance, errors, destructive */
+  --negative-hover: #b91c1c;
+  --negative-subtle: #fef2f2;
+  --negative-border: #fecaca;
+  --warning: #b45309;
+  --warning-subtle: #fffbeb;
+
+  /* ---- Category palette (names match backend/categoryColors.js) ----
+     --cat-*-ink is the text color to use on a solid fill of that color. */
+  --cat-red: #ef4444;     --cat-red-ink: var(--ink);
+  --cat-orange: #ff5200;  --cat-orange-ink: var(--ink);
+  --cat-yellow: #ffbe0b;  --cat-yellow-ink: var(--ink);
+  --cat-green: #017a39;   --cat-green-ink: var(--ink-inverse);
+  --cat-teal: #0d9488;    --cat-teal-ink: var(--ink);
+  --cat-blue: #3a86ff;    --cat-blue-ink: var(--ink);
+  --cat-purple: #8338ec;  --cat-purple-ink: var(--ink-inverse);
+  --cat-pink: #ff006e;    --cat-pink-ink: var(--ink);
+  --cat-grey: #6b7280;    --cat-grey-ink: var(--ink-inverse);
+
+  /* ---- Bank brand colors ---- */
+  --bank-n26: #5eb4a2;
+  --bank-db: #495391;
+  --bank-apobank: #002068;
+
+  /* ---- Type ---- */
+  --sans: 'Inter', system-ui, sans-serif;
+  --heading: 'DM Serif Display', Georgia, serif;
   --mono: ui-monospace, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
+  --text-xs: 12px;     /* captions, tags, chart labels */
+  --text-sm: 14px;     /* secondary UI text, inputs, buttons */
+  --text-md: 16px;     /* body */
+  --text-lg: 20px;     /* sans headings, nav */
+  --text-xl: 24px;     /* serif: list amounts, card months */
+  --text-2xl: 32px;    /* serif: titles, card totals */
+  --text-3xl: 40px;    /* serif: hero amounts */
+  --text-4xl: 56px;    /* serif: statement month */
+
+  /* ---- Spacing (4-pt scale) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-14: 56px;
+
+  /* ---- Radius ---- */
+  --radius-xs: 4px;    /* tags, tiny icons */
+  --radius-sm: 6px;    /* inputs, small chips */
+  --radius-md: 8px;    /* buttons, menu items, stat tiles */
+  --radius-lg: 12px;   /* menus, dropzones, list rows */
+  --radius-xl: 16px;   /* cards, nav, modals */
+  --radius-2xl: 24px;  /* full-page panels */
+  --radius-full: 999px;
+
+  /* ---- Shadows ---- */
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-raised: 0 4px 12px rgba(15, 23, 42, 0.12);
+  --shadow-popover: 0 10px 24px -6px rgba(15, 23, 42, 0.15);
+  --shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.25);
+
+  font: var(--text-md)/145% var(--sans);
   letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
+  color-scheme: light;
+  color: var(--ink-secondary);
+  background: var(--surface-page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #08060d;
-    --bg: #F0F2F7;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
 }
 
 /* Always reserve space for the vertical scrollbar, so the layout doesn't
@@ -66,15 +123,29 @@ body {
   margin: 0;
 }
 
+/* Form controls don't inherit the page font by default. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* One focus ring for everything keyboard users can reach. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 #root {
   /* Content is at most 1440px wide, with a side gutter that is always kept,
      so the cards never touch the window edges on smaller screens. */
-  --page-gutter: 40px;
+  --page-gutter: var(--space-10);
   width: 100%;
   max-width: calc(1440px + 2 * var(--page-gutter));
   padding-inline: var(--page-gutter);
   /* Space below the last row of content, matching the 40px above the nav bar. */
-  padding-bottom: 40px;
+  padding-bottom: var(--space-10);
   margin: 0 auto;
   min-height: 100svh;
   display: flex;
@@ -87,64 +158,42 @@ h2,
 h3 {
   font-family: var(--heading);
   font-weight: 400;
-  color: var(--text-h);
+  color: var(--ink);
+  margin: 0;
 }
 
 h1 {
-  font-size: 36px;
+  font-size: var(--text-2xl);
   letter-spacing: -1.68px;
-  margin: 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin:0;
-  }
 }
+
 h2 {
-  font-size: 32px;
+  font-size: var(--text-2xl);
   line-height: 118%;
   letter-spacing: -0.24px;
-  margin:0;
   @media (max-width: 1024px) {
-    font-size: 20px;
+    font-size: var(--text-lg);
   }
 }
 
-h3{
-  font-size: 24px;
-  letter-spacing: -0.10px;
-  margin:0;
-
+h3 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.1px;
 }
 
 p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
-
-.card-month{
+.card-month {
   font-family: var(--heading);
   font-weight: 400;
-  color: var(--text-h);
-  font-size: 24px;
-  color: #404040;
+  font-size: var(--text-xl);
+  color: var(--ink);
 }
 
 @media (max-width: 768px) {
   #root {
-    --page-gutter: 16px;
+    --page-gutter: var(--space-4);
   }
 }

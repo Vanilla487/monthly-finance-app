@@ -103,7 +103,7 @@ function RuleRow({ rule, categories, onSaved, onDeleted }) {
       <span className="rule-display-name">{rule.display_name}</span>
       <span
         className="category-pill selected"
-        style={{ '--pill-color': `var(--cat-${rule.category_color})` }}
+        style={{ '--pill-color': `var(--cat-${rule.category_color})`, '--pill-ink': `var(--cat-${rule.category_color}-ink)` }}
       >
         <span className="dot" />
         {rule.category_name}
