@@ -13,7 +13,7 @@ function CategoryPills({ categories, selected, onSelect }) {
     return (
       <button
         className="category-pill selected"
-        style={{ '--pill-color': `var(--cat-${selected.color})` }}
+        style={{ '--pill-color': `var(--cat-${selected.color})`, '--pill-ink': `var(--cat-${selected.color}-ink)` }}
         onClick={() => onSelect(null)}
       >
         <span className="dot" />
@@ -28,7 +28,7 @@ function CategoryPills({ categories, selected, onSelect }) {
         <button
           key={cat.id}
           className="category-pill"
-          style={{ '--pill-color': `var(--cat-${cat.color})` }}
+          style={{ '--pill-color': `var(--cat-${cat.color})`, '--pill-ink': `var(--cat-${cat.color}-ink)` }}
           onClick={() => onSelect(cat)}
         >
           <span className="dot" />
@@ -83,7 +83,7 @@ function InlineRuleForm({ rawDescription, categories, defaultCategoryId, onSave,
           ))}
         </select>
       </label>
-      {error && <p style={{ color: '#dc2626' }}>{error}</p>}
+      {error && <p className="form-error">{error}</p>}
       <div className="rule-form-actions">
         <button className="btn-secondary" onClick={onCancel} disabled={saving}>Cancel</button>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>

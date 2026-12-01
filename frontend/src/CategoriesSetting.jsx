@@ -102,7 +102,7 @@ function CategoryRow({ category, colors, onSaved, onDeleted }) {
 
   return (
     <div className="category-settings-row">
-      <span className="category-pill" style={{ '--pill-color': `var(--cat-${category.color})` }}>
+      <span className="category-pill" style={{ '--pill-color': `var(--cat-${category.color})`, '--pill-ink': `var(--cat-${category.color}-ink)` }}>
         <span className="dot" />
         {category.name}
       </span>

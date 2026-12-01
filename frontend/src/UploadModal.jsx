@@ -200,7 +200,7 @@ function UploadModal({ onCancel, onPreviewReady }) {
         </div>
       )}
 
-      {error && <p style={{ color: '#dc2626' }}>{error}</p>}
+      {error && <p className="form-error">{error}</p>}
 
       <div className="modal-actions">
         <button className="btn-secondary" onClick={staged ? resetFiles : onCancel}>
