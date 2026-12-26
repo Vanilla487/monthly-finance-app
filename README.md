@@ -17,3 +17,5 @@ Tests use an in-memory database, never `backend/data/monthly.sqlite`.
 
 ### Your data
 Everything is in `backend/data/monthly.sqlite`. When an update changes the database, the app first saves a copy next to it, named `backup-before-….sqlite`. To go back, stop the backend and replace `monthly.sqlite` with that copy (and delete any `monthly.sqlite-wal` / `-shm` files).
+
+To clear everything except your rules (and the categories they use): stop the backend, then run `npm run reset` in `backend/`. It saves a backup first.
