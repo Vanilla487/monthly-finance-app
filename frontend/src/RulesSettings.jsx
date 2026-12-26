@@ -5,6 +5,7 @@ function RuleRow({ rule, categories, onSaved, onDeleted }) {
   const [substring, setSubstring] = useState(rule.substring)
   const [displayName, setDisplayName] = useState(rule.display_name)
   const [categoryId, setCategoryId] = useState(rule.category_id)
+  const [direction, setDirection] = useState(rule.direction)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
@@ -12,13 +13,14 @@ function RuleRow({ rule, categories, onSaved, onDeleted }) {
     setSubstring(rule.substring)
     setDisplayName(rule.display_name)
     setCategoryId(rule.category_id)
+    setDirection(rule.direction)
     setError(null)
     setEditing(false)
   }
 
   async function handleSave() {
-    if (!substring.trim() || !displayName.trim()) {
-      setError('Substring and display name are required')
+    if ((!substring.trim() && !rule.counterparty_iban) || !displayName.trim()) {
+      setError('Enter the text to match and a display name')
       return
     }
     setSaving(true)
@@ -30,7 +32,8 @@ function RuleRow({ rule, categories, onSaved, onDeleted }) {
         body: JSON.stringify({
           substring: substring.trim(),
           displayName: displayName.trim(),
-          categoryId: Number(categoryId)
+          categoryId: Number(categoryId),
+          direction
         })
       })
       const data = await response.json()
@@ -86,6 +89,11 @@ function RuleRow({ rule, categories, onSaved, onDeleted }) {
             <option key={cat.id} value={cat.id}>{cat.name}</option>
           ))}
         </select>
+        <select value={direction} onChange={(e) => setDirection(e.target.value)} disabled={saving} aria-label="Applies to">
+          <option value="any">Money in and out</option>
+          <option value="out">Money out only</option>
+          <option value="in">Money in only</option>
+        </select>
         {error && <p className="form-error">{error}</p>}
         <div className="row-actions">
           <button className="btn-secondary" onClick={cancelEdit} disabled={saving}>Cancel</button>
@@ -99,7 +107,7 @@ function RuleRow({ rule, categories, onSaved, onDeleted }) {
 
   return (
     <div className="rule-settings-row">
-      <span className="rule-substring">{rule.substring}</span>
+      <span className="rule-substring">{[rule.substring, rule.counterparty_iban && `IBAN …${rule.counterparty_iban.slice(-4)}`].filter(Boolean).join(' + ')}</span>
       <span className="rule-display-name">{rule.display_name}</span>
       <span
         className="category-pill selected"

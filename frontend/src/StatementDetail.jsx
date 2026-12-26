@@ -1,25 +1,18 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import n26Logo from './assets/N26_idQBiV8Ehj_0.svg'
-import dbLogo from './assets/Deutsche_Bank_id8uM_LXr8_0.svg'
-import apobankLogo from './assets/apobank.svg'
 import TransactionModal from './TransactionModal'
 import AddTransactionModal from './AddTransactionModal'
+import BankLogo from './BankLogo'
+import { formatMoney as formatAmount } from './format'
+import { categoryGroups, isNeutralKind } from './categoryGroups'
 
-const BANK_LOGOS = { n26: n26Logo, db: dbLogo, apobank: apobankLogo }
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-const euroFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-const euroWholeFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+const wholeFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
 
-// "22,83 €"
-function formatAmount(amount) {
-  return euroFormat.format(amount)
-}
-
-// "2.283 €" — for the large headline numbers
+// "2,283 €" — for the large headline numbers
 function formatWholeAmount(amount) {
-  return euroWholeFormat.format(Math.round(amount))
+  return `${wholeFormat.format(amount)} €`
 }
 
 // "2026-06-01" -> "Mon 1"
@@ -217,24 +210,30 @@ function ListFilters({ categoryTotals, categoryFilter, onCategoryChange, searchT
   )
 }
 
-// Spending view = money out plus incoming rows the user marked as refunds (which reduce
-// spending). Incoming view = everything else that came in. Mirrors backend/moneyFlow.js.
-const isSpendingRow = (t) => t.direction !== 'in' || t.isRefund
-const isIncomingRow = (t) => t.direction === 'in' && !t.isRefund
+// Three lists. Transfers = moves between the household's own accounts, and investments:
+// neither spending nor income. Spending = the rest of the money out, plus incoming rows
+// marked as refunds (which reduce it). Incoming = everything else that came in.
+// Mirrors backend/moneyFlow.js.
+const isTransferRow = (t) => isNeutralKind(t.categoryKind)
+const isSpendingRow = (t) => !isTransferRow(t) && (t.direction !== 'in' || t.isRefund)
+const isIncomingRow = (t) => !isTransferRow(t) && t.direction === 'in' && !t.isRefund
+const ROWS_IN_VIEW = { spending: isSpendingRow, incoming: isIncomingRow, transfers: isTransferRow }
 const spendingAmount = (t) => (t.direction === 'in' ? -t.amount : t.amount)
+const signedAmount = (t) => (t.direction === 'in' ? t.amount : -t.amount)
 
 function formatSignedAmount(t) {
   if (t.direction !== 'in') return formatAmount(t.amount)
   return `${t.isRefund ? '−' : '+'}${formatAmount(t.amount)}`
 }
 
+// The account's own movements, transfers included, so Net matches the card on Home.
 function MoneySummary({ totalOut, totalIn }) {
   const net = totalIn - totalOut
   return (
     <div className="money-headline">
       <span className="money-headline-label">Net</span>
       <span className={`money-headline-net ${net < 0 ? 'amount-negative' : 'amount-in'}`}>
-        {net < 0 ? '−' : '+'}{formatAmount(Math.abs(net))}
+        {formatAmount(net)}
       </span>
       <span className="money-headline-flow">
         In {formatAmount(totalIn)} · Out {formatAmount(totalOut)}
@@ -243,15 +242,20 @@ function MoneySummary({ totalOut, totalIn }) {
   )
 }
 
-function ViewSwitch({ view, onChange, incomingCount }) {
+function ViewSwitch({ view, onChange, incomingCount, transferCount }) {
   return (
-    <div className="view-switch" role="tablist" aria-label="Show spending or incoming">
+    <div className="view-switch" role="tablist" aria-label="Show spending, incoming or transfers">
       <button role="tab" aria-selected={view === 'spending'} className={view === 'spending' ? 'active' : ''} onClick={() => onChange('spending')}>
         Spending
       </button>
       <button role="tab" aria-selected={view === 'incoming'} className={view === 'incoming' ? 'active' : ''} onClick={() => onChange('incoming')}>
         Incoming{incomingCount > 0 ? ` (${incomingCount})` : ''}
       </button>
+      {transferCount > 0 && (
+        <button role="tab" aria-selected={view === 'transfers'} className={view === 'transfers' ? 'active' : ''} onClick={() => onChange('transfers')}>
+          Transfers ({transferCount})
+        </button>
+      )}
     </div>
   )
 }
@@ -278,7 +282,7 @@ function RuleIcon({ ruleId, rule }) {
         {rule ? (
           <>
             <span className="rule-tooltip-title">Categorized by rule</span>
-            Description contains <strong>“{rule.substring}”</strong>
+            {rule.substring ? <>Description contains <strong>“{rule.substring}”</strong></> : <>Other account is <strong>…{rule.counterparty_iban?.slice(-4)}</strong></>}
           </>
         ) : (
           <span className="rule-tooltip-title">Categorized by a rule</span>
@@ -343,17 +347,22 @@ function CategoryPicker({ transaction, categories, onCategoryChanged }) {
       </button>
       {open && (
         <div className="category-menu" role="menu">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              role="menuitem"
-              className={cat.id === transaction.categoryId ? 'category-menu-item current' : 'category-menu-item'}
-              disabled={saving}
-              onClick={() => handlePick(cat.id)}
-            >
-              <span className="dot" style={{ background: `var(--cat-${cat.color})` }} />
-              {cat.name}
-            </button>
+          {categoryGroups(categories, transaction.direction).map((group) => (
+            <div key={group.label} role="group" aria-label={group.label}>
+              <span className="category-menu-label">{group.label}</span>
+              {group.items.map((cat) => (
+                <button
+                  key={cat.id}
+                  role="menuitem"
+                  className={cat.id === transaction.categoryId ? 'category-menu-item current' : 'category-menu-item'}
+                  disabled={saving}
+                  onClick={() => handlePick(cat.id)}
+                >
+                  <span className="dot" style={{ background: `var(--cat-${cat.color})` }} />
+                  {cat.name}
+                </button>
+              ))}
+            </div>
           ))}
           {error && <p className="form-error">{error}</p>}
         </div>
@@ -362,7 +371,7 @@ function CategoryPicker({ transaction, categories, onCategoryChanged }) {
   )
 }
 
-function OverflowMenu({ onAddTransaction, onDelete, deleting }) {
+function OverflowMenu({ onAddTransaction, onReupload, onDelete, deleting }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -396,6 +405,16 @@ function OverflowMenu({ onAddTransaction, onDelete, deleting }) {
           </button>
           <button
             role="menuitem"
+            className="category-menu-item"
+            onClick={() => {
+              setOpen(false)
+              onReupload()
+            }}
+          >
+            Upload again
+          </button>
+          <button
+            role="menuitem"
             className="category-menu-item danger"
             disabled={deleting}
             onClick={() => {
@@ -411,14 +430,14 @@ function OverflowMenu({ onAddTransaction, onDelete, deleting }) {
   )
 }
 
-function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange }) {
+function StatementDetail({ statementId, onBack, onReupload, searchTerm = '', onSearchChange }) {
   const [detail, setDetail] = useState(null)
   const [categories, setCategories] = useState([])
   const [rulesById, setRulesById] = useState({})
   const [hoveredKey, setHoveredKey] = useState(null)
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [selectedWeek, setSelectedWeek] = useState(null)
-  const [view, setView] = useState('spending') // 'spending' | 'incoming'
+  const [view, setView] = useState('spending') // 'spending' | 'incoming' | 'transfers'
   const [addingTransaction, setAddingTransaction] = useState(false)
   const [openTransactionId, setOpenTransactionId] = useState(null)
   const [deleting, setDeleting] = useState(false)
@@ -446,10 +465,13 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
     setAddingTransaction(false)
     await loadDetail()
     // Show the list the new transaction landed in
-    setView(created.direction === 'in' && !created.is_refund ? 'incoming' : 'spending')
+    const kind = categories.find((c) => c.id === created.category_id)?.kind
+    if (isNeutralKind(kind)) setView('transfers')
+    else setView(created.direction === 'in' && !created.is_refund ? 'incoming' : 'spending')
   }
 
-  function handleCategoryChanged(transactionId, updated) {
+  // `updated` is the row as saved: its category and refund flag go together.
+  function handleTransactionUpdated(transactionId, updated) {
     const category = categories.find((c) => c.id === updated.category_id)
     setDetail((prev) => ({
       ...prev,
@@ -457,9 +479,11 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
         t.id === transactionId
           ? {
               ...t,
+              isRefund: !!updated.is_refund,
               categoryId: updated.category_id,
               categoryName: category?.name ?? null,
-              categoryColor: category?.color ?? null
+              categoryColor: category?.color ?? null,
+              categoryKind: category?.kind ?? null
             }
           : t
       )
@@ -472,13 +496,6 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
       transactions: prev.transactions.filter((t) => t.id !== transactionId)
     }))
     setOpenTransactionId(null)
-  }
-
-  function handleRefundChanged(transactionId, isRefund) {
-    setDetail((prev) => ({
-      ...prev,
-      transactions: prev.transactions.map((t) => (t.id === transactionId ? { ...t, isRefund } : t))
-    }))
   }
 
   async function handleDeleteStatement() {
@@ -504,10 +521,11 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
 
   const viewRows = useMemo(() => {
     if (!detail) return []
-    return detail.transactions.filter(view === 'spending' ? isSpendingRow : isIncomingRow)
+    return detail.transactions.filter(ROWS_IN_VIEW[view])
   }, [detail, view])
 
   const incomingCount = detail ? detail.transactions.filter(isIncomingRow).length : 0
+  const transferCount = detail ? detail.transactions.filter(isTransferRow).length : 0
 
   // Only weeks that contain at least one transaction (in the current view) get a tab.
   const nonEmptyWeeks = useMemo(() => {
@@ -528,13 +546,11 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
     () => (detail ? detail.transactions.filter((t) => isSpendingRow(t) && inActiveWeek(t)) : []),
     [detail, inActiveWeek]
   )
-  const scopedIncomingTotal = useMemo(
-    () =>
-      detail
-        ? detail.transactions.filter((t) => isIncomingRow(t) && inActiveWeek(t)).reduce((sum, t) => sum + t.amount, 0)
-        : 0,
-    [detail, inActiveWeek]
-  )
+  const scopedFlow = useMemo(() => {
+    const rows = detail ? detail.transactions.filter(inActiveWeek) : []
+    const sum = (direction) => rows.filter((t) => t.direction === direction).reduce((total, t) => total + t.amount, 0)
+    return { in: sum('in'), out: sum('out') }
+  }, [detail, inActiveWeek])
 
   const scopedTotal = useMemo(
     () => scopedSpending.reduce((sum, t) => sum + spendingAmount(t), 0),
@@ -574,11 +590,15 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
   }, [viewRows, inActiveWeek, view, categoryFilter, searchTerm])
 
   const visibleTotal = visibleTransactions.reduce(
-    (sum, t) => sum + (view === 'spending' ? spendingAmount(t) : t.amount),
+    (sum, t) => sum + (view === 'spending' ? spendingAmount(t) : signedAmount(t)),
     0
   )
 
-  const uncategorizedCount = scopedSpending.filter((t) => t.categoryId == null).length
+  const uncategorizedSpending = scopedSpending.filter((t) => t.categoryId == null).length
+  const uncategorizedIncoming = detail
+    ? detail.transactions.filter((t) => isIncomingRow(t) && inActiveWeek(t) && t.categoryId == null).length
+    : 0
+  const uncategorizedCount = uncategorizedSpending + uncategorizedIncoming
 
   if (!detail) return <p>Loading…</p>
 
@@ -586,14 +606,14 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
 
   const [year, monthNum] = detail.statement.month.split('-')
   const monthName = MONTHS[Number(monthNum) - 1]
-  const bankType = detail.statement.bankType
 
   return (
     <div className="statement-detail">
       <div className="detail-topbar">
-        <button className="back-link" onClick={onBack}>&lt; back to statements</button>
+        <button className="back-link" onClick={onBack}>&lt; back to months</button>
         <OverflowMenu
           onAddTransaction={() => setAddingTransaction(true)}
+          onReupload={() => onReupload(detail.statement.month, detail.statement.accountId)}
           onDelete={handleDeleteStatement}
           deleting={deleting}
         />
@@ -603,22 +623,22 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
       <div className="detail-summary">
         <div className="detail-summary-left">
           <div className="detail-heading">
-            {BANK_LOGOS[bankType] && (
-              <span className={`bank-badge detail-bank-badge bank-${bankType}`} title={detail.statement.customName}>
-                <img src={BANK_LOGOS[bankType]} alt={detail.statement.customName} className={`bank-logo bank-logo-${bankType}`} />
-              </span>
-            )}
+            <BankLogo bankType={detail.statement.bankType} className="detail-bank-badge" />
             <h2 className="detail-month">{monthName}</h2>
-            <span className="detail-year">{year}</span>
+            <span className="detail-year">{year} · {detail.statement.customName}</span>
           </div>
-          <MoneySummary totalOut={scopedTotal} totalIn={scopedIncomingTotal} />
+          <MoneySummary totalOut={scopedFlow.out} totalIn={scopedFlow.in} />
           <CategoryBars categoryTotals={chartTotals} hoveredKey={hoveredKey} onHover={setHoveredKey} />
           {uncategorizedCount > 0 && categoryFilter !== 'uncategorized' && (
             <button
               className="uncategorized-hint"
               onClick={() => {
-                setView('spending')
-                setCategoryFilter('uncategorized')
+                if (uncategorizedSpending > 0) {
+                  setView('spending')
+                  setCategoryFilter('uncategorized')
+                } else {
+                  setView('incoming')
+                }
               }}
             >
               {uncategorizedCount} uncategorized {uncategorizedCount === 1 ? 'transaction' : 'transactions'} · Review
@@ -632,7 +652,7 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
         </div>
       </div>
 
-      <ViewSwitch view={view} onChange={setView} incomingCount={incomingCount} />
+      <ViewSwitch view={view} onChange={setView} incomingCount={incomingCount} transferCount={transferCount} />
 
       <div className="list-controls">
         <WeekTabs weeks={nonEmptyWeeks} selectedWeek={activeWeek} onSelect={setSelectedWeek} />
@@ -648,7 +668,7 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
 
       {searchTerm.trim() && (
         <p className="search-summary">
-          {visibleTransactions.length} {visibleTransactions.length === 1 ? 'match' : 'matches'} for “{searchTerm.trim()}” · <strong>{visibleTotal < 0 ? '−' : ''}{formatAmount(Math.abs(visibleTotal))}</strong>
+          {visibleTransactions.length} {visibleTransactions.length === 1 ? 'match' : 'matches'} for “{searchTerm.trim()}” · <strong>{formatAmount(visibleTotal)}</strong>
         </p>
       )}
 
@@ -671,9 +691,7 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
             <span className="txn-name" title={t.rawDescription}>{t.displayName}</span>
             {/* Category picker and rule tooltip have their own interactions; don't open the modal. */}
             <span className="txn-meta" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-              {isSpendingRow(t) && (
-                <CategoryPicker transaction={t} categories={categories} onCategoryChanged={handleCategoryChanged} />
-              )}
+              <CategoryPicker transaction={t} categories={categories} onCategoryChanged={handleTransactionUpdated} />
               {t.isRefund && <span className="refund-tag">Refund</span>}
               {t.isManual && <span className="manual-tag" title="Added by hand">Added</span>}
               <RuleIcon ruleId={t.ruleId} rule={rulesById[t.ruleId]} />
@@ -707,7 +725,7 @@ function StatementDetail({ statementId, onBack, searchTerm = '', onSearchChange 
           accountName={detail.statement.customName}
           onClose={() => setOpenTransactionId(null)}
           onDeleted={handleTransactionDeleted}
-          onRefundChanged={handleRefundChanged}
+          onUpdated={handleTransactionUpdated}
         />
       )}
     </div>

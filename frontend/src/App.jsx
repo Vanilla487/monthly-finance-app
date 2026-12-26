@@ -1,101 +1,140 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import './App.css'
-import Dashboard from './Dashboard'
-import UploadModal from './UploadModal'
-import CategorizeReview from './CategorizeReview'
+import { api, showError } from './api'
+import NavBar from './NavBar'
+import Onboarding from './Onboarding'
+import Home from './Home'
+import UploadPage from './UploadPage'
+import StatementReview from './StatementReview'
 import StatementDetail from './StatementDetail'
-import AddAccountModal from './AddAccountModal'
+import HouseholdDialog from './HouseholdDialog'
+import AccountsDialog from './AccountsDialog'
+import SavingsDialog from './SavingsDialog'
 import CategoriesSettings from './CategoriesSetting'
 import RulesSettings from './RulesSettings'
-import NavBar from './NavBar'
 import Modal from './Modal'
 
+async function loadHousehold() {
+  const [setup, members, accounts, savings, months] = await Promise.all([
+    api('/setup'), api('/members'), api('/accounts'), api('/savings/start'), api('/months')
+  ])
+  return { setup, members, accounts, savingsStart: savings.start, months }
+}
+
 function App() {
-  const [screen, setScreen] = useState('dashboard') // 'dashboard' | 'review' | 'detail'
-  const [activeModal, setActiveModal] = useState(null) // null | 'add-account' | 'categories' | 'upload'
-  const [preview, setPreview] = useState(null)
-  const [selectedStatementId, setSelectedStatementId] = useState(null)
+  const [data, setData] = useState(null)
+  const [loadError, setLoadError] = useState(null)
+  // { name: 'home' } | { name: 'upload', month } | { name: 'review', month, upload }
+  // | { name: 'detail', statementId }
+  const [screen, setScreen] = useState({ name: 'home' })
+  const [uploadAccountId, setUploadAccountId] = useState(null)
+  const [dialog, setDialog] = useState(null) // null | 'household' | 'accounts' | 'savings' | 'categories' | 'rules'
   // Kept here (not in StatementDetail) so a search like "uber" stays applied
   // when going back and opening another month's statement.
   const [statementSearch, setStatementSearch] = useState('')
 
-  function handlePreviewReady(data) {
-    setPreview(data)
-    setScreen('review')
-    setActiveModal(null)
+  const reload = useCallback(async () => {
+    try {
+      setData(await loadHousehold())
+      setLoadError(null)
+    } catch (err) {
+      setLoadError(err)
+    }
+  }, [])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    reload()
+  }, [reload])
+
+  if (!data) {
+    return loadError ? (
+      <div className="card load-error">
+        <p>{loadError.message}</p>
+        <button className="btn-primary" onClick={reload}>Try again</button>
+      </div>
+    ) : null
   }
 
-  function handleBackToDashboard() {
-    setPreview(null)
-    setSelectedStatementId(null)
-    setScreen('dashboard')
+  async function goHome() {
+    if (screen.name === 'review' && !window.confirm('Leave without saving this statement?')) return
+    await reload()
+    setScreen({ name: 'home' })
   }
 
-  function handleStatementClick(statementId) {
-    setSelectedStatementId(statementId)
-    setScreen('detail')
+  function openUpload(month, accountId = null) {
+    setUploadAccountId(accountId)
+    setScreen({ name: 'upload', month })
   }
 
-  function closeModal() {
-    setActiveModal(null)
+  // The next account still without a statement, so uploads can follow each other
+  async function handleStatementSaved() {
+    const { month } = screen
+    try {
+      const next = await loadHousehold()
+      setData(next)
+      const slots = next.months.find((m) => m.month === month)?.accounts ?? []
+      setUploadAccountId(slots.find((s) => !s.statementId)?.accountId ?? null)
+    } catch (err) {
+      showError(err)
+    }
+    setScreen({ name: 'upload', month })
   }
+
+  const closeDialog = () => setDialog(null)
+  const savedDialog = () => { setDialog(null); reload() }
+  const monthData = data.months.find((m) => m.month === screen.month)
 
   return (
     <div className="app">
-      <NavBar 
-          onAddAccountClick={() => setActiveModal('add-account')}
-          onCategoriesClick={() => setActiveModal('categories')}
-          onRulesClick={() => setActiveModal('rules')}>
-          
-          </NavBar>
-      
+      <NavBar members={data.members} onHome={goHome} onOpenSettings={setDialog} />
 
-      {screen === 'dashboard' && (
-<Dashboard
-          onUploadClick={() => setActiveModal('upload')}
-          onStatementClick={handleStatementClick}
-        />
+      <main>
+        {screen.name === 'home' && !data.setup.completed && (
+          <Onboarding data={data} onOpenDialog={setDialog} onUpload={openUpload} onCompleted={reload} />
+        )}
+        {screen.name === 'home' && data.setup.completed && (
+          <Home
+            months={data.months}
+            onOpenStatement={(statementId) => setScreen({ name: 'detail', statementId })}
+            onUpload={openUpload}
+          />
+        )}
+        {screen.name === 'upload' && monthData && (
+          <UploadPage
+            monthData={monthData}
+            selectedAccountId={uploadAccountId}
+            onSelectAccount={setUploadAccountId}
+            onPreview={(upload) => setScreen({ name: 'review', month: screen.month, upload })}
+            onBack={goHome}
+          />
+        )}
+        {screen.name === 'review' && (
+          <StatementReview
+            upload={screen.upload}
+            onBack={() => setScreen({ name: 'upload', month: screen.month })}
+            onSaved={handleStatementSaved}
+          />
+        )}
+        {screen.name === 'detail' && (
+          <StatementDetail
+            statementId={screen.statementId}
+            onBack={goHome}
+            onReupload={openUpload}
+            searchTerm={statementSearch}
+            onSearchChange={setStatementSearch}
+          />
+        )}
+      </main>
+
+      {dialog === 'household' && <HouseholdDialog members={data.members} onClose={closeDialog} onSaved={savedDialog} />}
+      {dialog === 'accounts' && <AccountsDialog members={data.members} onClose={closeDialog} onChanged={reload} />}
+      {dialog === 'savings' && <SavingsDialog start={data.savingsStart} onClose={closeDialog} onSaved={savedDialog} />}
+      {dialog === 'categories' && (
+        <Modal onClose={savedDialog} label="Categories"><CategoriesSettings onBack={savedDialog} /></Modal>
       )}
-
-      {screen === 'review' && preview && (
-        <CategorizeReview
-          preview={preview}
-          onCancel={handleBackToDashboard}
-          onCommitted={handleBackToDashboard}
-        />
-      )}
-
-      {screen === 'detail' && selectedStatementId && (
-        <StatementDetail
-          statementId={selectedStatementId}
-          onBack={handleBackToDashboard}
-          searchTerm={statementSearch}
-          onSearchChange={setStatementSearch}
-        />
-      )}
-
-      {activeModal === 'add-account' && (
-        <Modal onClose={closeModal}>
-          <AddAccountModal onCancel={closeModal} onCreated={closeModal} />
-        </Modal>
-      )}
-
-      {activeModal === 'categories' && (
-        <Modal onClose={closeModal}>
-          <CategoriesSettings onBack={closeModal} />
-        </Modal>
-      )}
-
-      {activeModal === 'upload' && (
-        <Modal onClose={closeModal}>
-          <UploadModal onCancel={closeModal} onPreviewReady={handlePreviewReady} />
-        </Modal>
-      )}
-
-        {activeModal === 'rules' && (
-        <Modal onClose={closeModal} size='large'>
-          <RulesSettings onBack={closeModal} />
-        </Modal>
+      {dialog === 'rules' && (
+        <Modal onClose={savedDialog} size="large" label="Rules"><RulesSettings onBack={savedDialog} /></Modal>
       )}
     </div>
   )

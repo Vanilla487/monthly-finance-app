@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Modal from './Modal'
-
-const euroFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
+import { formatMoney } from './format'
+import { isNeutralKind } from './categoryGroups'
 
 // "2026-06-01" -> "Monday, 1 June 2026"
 function formatLongDate(isoDate) {
@@ -15,13 +15,14 @@ function formatLongDate(isoDate) {
   }).format(new Date(Date.UTC(y, m - 1, d)))
 }
 
-function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, onRefundChanged }) {
+function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, onUpdated }) {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [savingRefund, setSavingRefund] = useState(false)
   const [error, setError] = useState(null)
 
   const isIncoming = transaction.direction === 'in'
+  const isTransfer = isNeutralKind(transaction.categoryKind)
 
   async function handleToggleRefund() {
     setSavingRefund(true)
@@ -34,7 +35,7 @@ function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, 
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'Failed to update refund')
-      onRefundChanged?.(transaction.id, !!data.is_refund)
+      onUpdated(transaction.id, data)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -63,10 +64,10 @@ function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, 
   let ruleText = 'Manually categorized'
   if (transaction.isManual) {
     ruleText = 'Added by hand — kept if the statement is re-uploaded'
-  } else if (isIncoming && !transaction.isRefund) {
-    ruleText = 'Money received — not counted as spending'
   } else if (transaction.ruleId) {
-    ruleText = rule ? `Rule: description contains “${rule.substring}”` : 'Matched by a rule'
+    ruleText = 'Matched by a rule'
+    if (rule?.substring) ruleText = `Rule: description contains “${rule.substring}”`
+    else if (rule?.counterparty_iban) ruleText = `Rule: other account is …${rule.counterparty_iban.slice(-4)}`
   } else if (!transaction.categoryId) {
     ruleText = 'Not categorized yet'
   }
@@ -88,15 +89,15 @@ function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, 
 
         <p className={`txn-modal-amount ${isIncoming ? 'amount-in' : ''}`}>
           {isIncoming ? (transaction.isRefund ? '−' : '+') : ''}
-          {euroFormat.format(transaction.amount)}
+          {formatMoney(transaction.amount)}
         </p>
 
-        {isIncoming && (
+        {isIncoming && !isTransfer && (
           <div className="refund-toggle">
             <p>
               {transaction.isRefund
                 ? 'Counted as a refund: it comes off this month’s spending, under its category.'
-                : 'Counted as incoming money. If it’s money back for something she bought, mark it as a refund to take it off spending.'}
+                : 'Counted as incoming money. If it’s money back for something you bought, mark it as a refund to take it off spending.'}
             </p>
             <button className="btn-secondary" onClick={handleToggleRefund} disabled={savingRefund}>
               {savingRefund ? 'Saving…' : transaction.isRefund ? 'Not a refund' : 'Mark as refund'}
@@ -105,15 +106,11 @@ function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, 
         )}
 
         <dl className="txn-modal-details">
-          {(!isIncoming || transaction.isRefund) && (
-            <>
-              <dt>Category</dt>
-              <dd>
-                <span className="dot" style={{ background: `var(--cat-${transaction.categoryColor || 'grey'})` }} />
-                {transaction.categoryName || 'Uncategorized'}
-              </dd>
-            </>
-          )}
+          <dt>Category</dt>
+          <dd>
+            <span className="dot" style={{ background: `var(--cat-${transaction.categoryColor || 'grey'})` }} />
+            {transaction.categoryName || 'Uncategorized'}
+          </dd>
 
           <dt>How</dt>
           <dd>{ruleText}</dd>
@@ -122,6 +119,13 @@ function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, 
             <>
               <dt>Account</dt>
               <dd>{accountName}</dd>
+            </>
+          )}
+
+          {transaction.spaceName && (
+            <>
+              <dt>Space</dt>
+              <dd>{transaction.spaceName}</dd>
             </>
           )}
 
