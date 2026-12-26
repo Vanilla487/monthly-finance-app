@@ -2,7 +2,7 @@ import './testSetup.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildApp } from './app.js'
-import { previousMonth, monthOf } from './months.js'
+import { previousMonth, monthOf, shiftMonth } from './months.js'
 
 const app = await buildApp()
 async function call(method, url, payload, expected = null) {
@@ -109,6 +109,25 @@ test('uploading the wrong or an unfinished month is refused', async () => {
   const current = monthOf(new Date())
   const early = await call('POST', '/api/statements/preview', { accountId: lewis.id, month: current, csvContent: n26([['01', 'A', '', '-1.00']], current) }, 400)
   assert.match(early.error, /hasn’t finished yet/)
+})
+
+test('any earlier month can be uploaded, and then shows on Home', async () => {
+  const earlier = shiftMonth(month, -3)
+  const choices = await call('GET', '/api/upload-months')
+  assert.equal(choices.length, 24)
+  assert.equal(choices[0].month, month, 'the current month is not offered')
+  assert.deepEqual([choices[3].month, choices[3].uploaded, choices[3].total], [earlier, 0, 2])
+
+  const preview = await call('POST', '/api/statements/preview', { accountId: lewis.id, month: earlier, csvContent: n26([['01', 'A', '', '-1.00']], earlier) })
+  await call('POST', '/api/statements', preview, 201)
+  const months = await call('GET', '/api/months')
+  assert.deepEqual(months.map((m) => m.month), [month, earlier])
+  assert.deepEqual([months[1].uploaded, months[1].total], [1, 2], 'accounts still without a statement are listed')
+})
+
+test('shiftMonth crosses years', () => {
+  assert.equal(shiftMonth('2026-01', -1), '2025-12')
+  assert.equal(shiftMonth('2026-11', -23), '2024-12')
 })
 
 test('re-uploading asks first, and accounts with statements can’t be deleted', async () => {

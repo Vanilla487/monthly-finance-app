@@ -15,10 +15,10 @@ import RulesSettings from './RulesSettings'
 import Modal from './Modal'
 
 async function loadHousehold() {
-  const [setup, members, accounts, savings, months] = await Promise.all([
-    api('/setup'), api('/members'), api('/accounts'), api('/savings/start'), api('/months')
+  const [setup, members, accounts, savings, months, uploadMonths] = await Promise.all([
+    api('/setup'), api('/members'), api('/accounts'), api('/savings/start'), api('/months'), api('/upload-months')
   ])
-  return { setup, members, accounts, savingsStart: savings.start, months }
+  return { setup, members, accounts, savingsStart: savings.start, months, uploadMonths }
 }
 
 function App() {
@@ -73,7 +73,7 @@ function App() {
     try {
       const next = await loadHousehold()
       setData(next)
-      const slots = next.months.find((m) => m.month === month)?.accounts ?? []
+      const slots = next.uploadMonths.find((m) => m.month === month)?.accounts ?? []
       setUploadAccountId(slots.find((s) => !s.statementId)?.accountId ?? null)
     } catch (err) {
       showError(err)
@@ -83,7 +83,9 @@ function App() {
 
   const closeDialog = () => setDialog(null)
   const savedDialog = () => { setDialog(null); reload() }
-  const monthData = data.months.find((m) => m.month === screen.month)
+  const uploadMonth = data.uploadMonths.find((m) => m.month === screen.month)
+  // The most recent month that still misses a statement, so a skipped month comes up first
+  const nextUploadMonth = data.uploadMonths.find((m) => m.uploaded < m.total) ?? data.uploadMonths[0]
 
   return (
     <div className="app">
@@ -98,11 +100,14 @@ function App() {
             months={data.months}
             onOpenStatement={(statementId) => setScreen({ name: 'detail', statementId })}
             onUpload={openUpload}
+            onUploadOther={() => openUpload(nextUploadMonth.month)}
           />
         )}
-        {screen.name === 'upload' && monthData && (
+        {screen.name === 'upload' && uploadMonth && (
           <UploadPage
-            monthData={monthData}
+            monthData={uploadMonth}
+            months={data.uploadMonths}
+            onSelectMonth={openUpload}
             selectedAccountId={uploadAccountId}
             onSelectAccount={setUploadAccountId}
             onPreview={(upload) => setScreen({ name: 'review', month: screen.month, upload })}

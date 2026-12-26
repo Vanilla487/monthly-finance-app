@@ -82,7 +82,13 @@ function UploadPanel({ slot, loading, onFile }) {
   )
 }
 
-function UploadPage({ monthData, selectedAccountId, onSelectAccount, onPreview, onBack }) {
+function monthOption({ month, uploaded, total }) {
+  const { name, year } = monthParts(month)
+  const status = uploaded === 0 ? '' : uploaded === total ? ' (complete)' : ` (${uploaded} of ${total})`
+  return <option key={month} value={month} label={`${name} ${year}${status}`}>{name} {year}</option>
+}
+
+function UploadPage({ monthData, months, onSelectMonth, selectedAccountId, onSelectAccount, onPreview, onBack }) {
   const [loading, setLoading] = useState(false)
   const { month, accounts, uploaded, total } = monthData
   const slot = accounts.find((a) => a.accountId === selectedAccountId)
@@ -108,8 +114,18 @@ function UploadPage({ monthData, selectedAccountId, onSelectAccount, onPreview, 
       <div className="upload-columns">
         <section className="card upload-accounts">
           <header>
-            <h2>Upload {monthParts(month).name}</h2>
-            <span>{uploaded} of {total}</span>
+            <h2>
+              Upload{' '}
+              <span className="month-select">
+                {/* Shown instead of the select's own text, so the status stays in the list */}
+                <span aria-hidden="true">{monthParts(month).name} {monthParts(month).year}</span>
+                <Icon name="chevron-down" size={16} />
+                <select aria-label="Month to upload" value={month} disabled={loading} onChange={(e) => onSelectMonth(e.target.value)}>
+                  {months.map(monthOption)}
+                </select>
+              </span>
+            </h2>
+            <span className="upload-count">{uploaded} of {total}</span>
           </header>
           {accounts.map((a) => (
             <button

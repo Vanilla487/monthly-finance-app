@@ -62,7 +62,7 @@ function AccountCard({ slot, onOpenStatement, onUpload }) {
   )
 }
 
-function Home({ months, onOpenStatement, onUpload }) {
+function Home({ months, onOpenStatement, onUpload, onUploadOther }) {
   return (
     <div className="home">
       {months.map((m) => {
@@ -93,6 +93,7 @@ function Home({ months, onOpenStatement, onUpload }) {
           </section>
         )
       })}
+      <button className="btn-ghost upload-other" onClick={onUploadOther}>Upload another month</button>
     </div>
   )
 }

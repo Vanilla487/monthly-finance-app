@@ -630,7 +630,37 @@
   margin-bottom: var(--space-4);
 }
 
-.upload-accounts header span {
+.month-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.month-select:hover {
+  background: var(--surface-hover);
+}
+
+.month-select:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.month-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font: 400 var(--text-md) var(--sans);
+  cursor: pointer;
+}
+
+.upload-other {
+  align-self: center;
+}
+
+.upload-count {
   font-size: var(--text-sm);
   color: var(--ink-muted);
 }
