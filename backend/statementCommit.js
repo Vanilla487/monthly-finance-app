@@ -1,4 +1,7 @@
 import db from './db.js'
+import { getCategoryById } from './categories.js'
+import { normalizeIban } from './iban.js'
+import { isRefundFor } from './moneyFlow.js'
 import { findStatementByAccountAndMonth, createStatement, deleteStatement } from './statements.js'
 import { createTransaction, deleteTransactionsByStatement, getTransactionsByStatement } from './transactions.js'
 
@@ -19,16 +22,20 @@ export function commitStatement({ accountId, month, transactions }) {
     const statement = createStatement({ accountId, month })
 
     for (const txn of transactions) {
+      const direction = txn.direction === 'in' ? 'in' : 'out'
+      const category = txn.categoryId ? getCategoryById(txn.categoryId) : null
       createTransaction({
         statementId: statement.id,
         date: txn.date,
         rawDescription: txn.rawDescription,
         displayName: txn.rawDescription,
         amount: txn.amount,
-        direction: txn.direction === 'in' ? 'in' : 'out',
-        isRefund: txn.direction === 'in' && !!txn.isRefund,
+        direction,
+        isRefund: isRefundFor(direction, category?.kind),
         categoryId: txn.categoryId ?? null,
-        ruleId: txn.ruleId ?? null
+        ruleId: txn.ruleId ?? null,
+        counterpartyIban: normalizeIban(txn.counterpartyIban),
+        spaceName: txn.spaceName ?? null
       })
     }
 

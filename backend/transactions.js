@@ -10,12 +10,14 @@ export function createTransaction({
   isRefund = false,
   isManual = false,
   categoryId = null,
-  ruleId = null
+  ruleId = null,
+  counterpartyIban = null,
+  spaceName = null
 }) {
   const stmt = db.prepare(
     `INSERT INTO transactions
-     (statement_id, date, raw_description, display_name, amount, direction, is_refund, is_manual, category_id, rule_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     (statement_id, date, raw_description, display_name, amount, direction, is_refund, is_manual, category_id, rule_id, counterparty_iban, space_name)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
   const result = stmt.run(
     statementId,
@@ -27,7 +29,9 @@ export function createTransaction({
     isRefund ? 1 : 0,
     isManual ? 1 : 0,
     categoryId,
-    ruleId
+    ruleId,
+    counterpartyIban,
+    spaceName
   )
   return getTransactionById(result.lastInsertRowid)
 }
@@ -39,7 +43,8 @@ export function getTransactionById(id) {
 export function getTransactionsByStatement(statementId) {
   return db
     .prepare(
-      `SELECT transactions.*, categories.name AS category_name, categories.color AS category_color
+      `SELECT transactions.*, categories.name AS category_name, categories.color AS category_color,
+              categories.kind AS category_kind
        FROM transactions
        LEFT JOIN categories ON categories.id = transactions.category_id
        WHERE statement_id = ?
@@ -48,9 +53,11 @@ export function getTransactionsByStatement(statementId) {
     .all(statementId)
 }
 
-export function updateTransactionCategory(id, categoryId) {
-  db.prepare('UPDATE transactions SET category_id = ? WHERE id = ?').run(
+// Sets both at once: whether incoming money is a refund follows from its category.
+export function updateTransactionCategoryAndRefund(id, categoryId, isRefund) {
+  db.prepare('UPDATE transactions SET category_id = ?, is_refund = ? WHERE id = ?').run(
     categoryId,
+    isRefund ? 1 : 0,
     id
   )
   return getTransactionById(id)

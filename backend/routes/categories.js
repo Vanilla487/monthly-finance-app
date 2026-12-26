@@ -6,6 +6,7 @@ import {
   deleteCategory
 } from '../categories.js'
 import { CATEGORY_COLORS } from '../categoryColors.js'
+import { sendError } from '../httpError.js'
 
 export default async function categoriesRoutes(fastify) {
   fastify.get('/api/categories', async () => {
@@ -17,17 +18,17 @@ export default async function categoriesRoutes(fastify) {
   })
 
   fastify.post('/api/categories', async (request, reply) => {
-    const { name, color } = request.body ?? {}
+    const { name, color, kind } = request.body ?? {}
 
     if (!name || !color) {
       return reply.code(400).send({ error: 'name and color are required' })
     }
 
     try {
-      const category = createCategory({ name, color })
+      const category = createCategory({ name, color, kind })
       return reply.code(201).send(category)
     } catch (err) {
-      return reply.code(400).send({ error: err.message })
+      return sendError(reply, err)
     }
   })
 
@@ -48,7 +49,7 @@ export default async function categoriesRoutes(fastify) {
       const updated = updateCategory(id, { name, color })
       return updated
     } catch (err) {
-      return reply.code(400).send({ error: err.message })
+      return sendError(reply, err)
     }
   })
 
@@ -82,7 +83,11 @@ export default async function categoriesRoutes(fastify) {
       })
     }
 
-    deleteCategory(id)
-    return reply.code(204).send()
+    try {
+      deleteCategory(id)
+      return reply.code(204).send()
+    } catch (err) {
+      return sendError(reply, err)
+    }
   })
 }

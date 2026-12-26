@@ -2,7 +2,6 @@ import { parse as parseCsv } from 'csv-parse/sync'
 import { parseGermanAmount, parseGermanDate } from './germanFormat.js'
 
 // apoBank online banking "Buchungsliste" export of the account (Girokonto).
-// The credit card export uses the same columns — see apobank-card.js.
 //   Datum;Name;Verwendungszweck;Auftragsart;Betrag (EUR);Saldo (EUR)
 //   30.09.2026;"PayPal Europe ...";"... Ihr Einkauf bei Spotify AB";Lastschrift;"-12,99";"2.402,51"
 //
@@ -12,9 +11,7 @@ import { parseGermanAmount, parseGermanDate } from './germanFormat.js'
 // - Name / Verwendungszweck sometimes have leading spaces
 // - Credit card settlements put the text in Name and leave Verwendungszweck empty
 // - PayPal rows all share the PayPal company name; the merchant is only in Verwendungszweck
-// - apoBank has no debit card, so card spending arrives as one "Kreditkartenabrechnung"
-//   row a month later. Those rows are flagged `isCardSettlement` so the import can drop
-//   them when the credit card export is uploaded alongside (see combineCardStatement.js).
+// - There is no IBAN column, so the other side of a payment is only known by name
 
 const HEADER_START = 'Datum;Name;Verwendungszweck'
 const REQUIRED_COLUMNS = ['Datum', 'Name', 'Verwendungszweck', 'Betrag (EUR)']
@@ -27,12 +24,10 @@ function pickDescription(name, reference) {
   return name || reference || ''
 }
 
-// Card purchases in the credit card export (same columns as the account export)
-export const CARD_BOOKING = 'Kreditkartenbuchung'
+// The credit card export has the same columns but isn't an account statement
+const CARD_BOOKING = 'Kreditkartenbuchung'
 
-// Reads either apoBank export (account or credit card — both share these columns)
-// into raw CSV records, with the format checks both need.
-export function readApoBankRecords(fileContent) {
+function readRecords(fileContent) {
   const content = fileContent.replace(/^\uFEFF/, '')
   const lines = content.split(/\r?\n/)
 
@@ -74,20 +69,16 @@ export function readApoBankRecords(fileContent) {
 }
 
 export function parse(fileContent) {
-  const records = readApoBankRecords(fileContent)
+  const records = readRecords(fileContent)
 
-  // Both exports share the same columns, so catch the card file in the account slot
   if (records.every((r) => r.orderType === CARD_BOOKING)) {
-    throw new Error(
-      'This looks like the apoBank credit card export, not the account statement — upload it as the credit card file'
-    )
+    throw new Error('This is a credit card export. Upload the account statement (Kontoumsätze) instead.')
   }
 
   return records.map((r) => ({
     date: r.date,
     rawDescription: pickDescription(r.name, r.reference),
     amount: Math.abs(r.amount),
-    isOutflow: r.amount < 0,
-    isCardSettlement: r.orderType === 'Kreditkartenabrechnung'
+    isOutflow: r.amount < 0
   }))
 }

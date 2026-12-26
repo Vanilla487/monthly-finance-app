@@ -1,5 +1,5 @@
 import db from './db.js'
-import { SPENDING_SQL, INCOME_SQL, COUNTS_AS_SPENDING_SQL } from './moneyFlow.js'
+import { SPENDING_SQL, INCOME_SQL, COUNTS_AS_SPENDING_SQL, ACCOUNT_NET_SQL } from './moneyFlow.js'
 
 export function createStatement({ accountId, month }) {
   const stmt = db.prepare(
@@ -21,10 +21,13 @@ export function getAllStatements() {
          accounts.bank_type,
          accounts.custom_name,
          COALESCE(SUM(${SPENDING_SQL}), 0) AS total,
-         COALESCE(SUM(${INCOME_SQL}), 0) AS total_in
+         COALESCE(SUM(${INCOME_SQL}), 0) AS total_in,
+         COALESCE(SUM(${ACCOUNT_NET_SQL}), 0) AS net,
+         COALESCE(SUM(CASE WHEN transactions.id IS NOT NULL AND transactions.category_id IS NULL THEN 1 ELSE 0 END), 0) AS uncategorized_count
        FROM statements
        JOIN accounts ON accounts.id = statements.account_id
        LEFT JOIN transactions ON transactions.statement_id = statements.id
+       LEFT JOIN categories ON categories.id = transactions.category_id
        GROUP BY statements.id
        ORDER BY statements.month DESC`
     )
@@ -40,7 +43,8 @@ export function getAllStatements() {
        FROM transactions
        LEFT JOIN categories ON categories.id = transactions.category_id
        WHERE ${COUNTS_AS_SPENDING_SQL}
-       GROUP BY transactions.statement_id, transactions.category_id`
+       GROUP BY transactions.statement_id, transactions.category_id
+       ORDER BY total DESC`
     )
     .all()
 

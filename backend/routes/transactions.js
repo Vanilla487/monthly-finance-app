@@ -1,8 +1,10 @@
 import { getStatementById } from '../statements.js'
+import { getCategoryById } from '../categories.js'
+import { isRefundFor } from '../moneyFlow.js'
 import {
   createTransaction,
   getTransactionById,
-  updateTransactionCategory,
+  updateTransactionCategoryAndRefund,
   updateTransactionRefund,
   deleteTransaction
 } from '../transactions.js'
@@ -38,6 +40,11 @@ export default async function transactionsRoutes(fastify) {
       return reply.code(400).send({ error: 'Only incoming transactions can be a refund' })
     }
 
+    const category = categoryId ? getCategoryById(categoryId) : null
+    if (categoryId && !category) {
+      return reply.code(400).send({ error: `No category found with id: ${categoryId}` })
+    }
+
     try {
       const created = createTransaction({
         statementId: statement.id,
@@ -46,10 +53,9 @@ export default async function transactionsRoutes(fastify) {
         displayName: name.trim(),
         amount: Math.round(amount * 100) / 100,
         direction,
-        isRefund: !!isRefund,
+        isRefund: category ? isRefundFor(direction, category.kind) : !!isRefund,
         isManual: true,
-        // Plain income has no category; spending and refunds can have one
-        categoryId: direction === 'in' && !isRefund ? null : categoryId
+        categoryId
       })
       return reply.code(201).send(created)
     } catch (err) {
@@ -82,25 +88,29 @@ export default async function transactionsRoutes(fastify) {
       if (existing.direction !== 'in') {
         return reply.code(400).send({ error: 'Only incoming transactions can be marked as a refund' })
       }
-      // A refund counts against spending, so it keeps (or later gets) a category;
-      // un-marking returns it to plain income.
-      const updated = updateTransactionRefund(id, isRefund)
-      if (categoryId === undefined) return updated
     }
 
-    try {
-      // TXN-1: this only ever touches transactions.category_id. It never
-      // writes to rule_id, so a manual re-category here does not retroactively
-      // link (or unlink) any rule — rule_id keeps recording whichever rule,
-      // if any, originally matched this row at import time.
-      const updated = updateTransactionCategory(id, categoryId)
-      return updated
-    } catch (err) {
-      if (err.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
-        return reply.code(400).send({ error: `No category found with id: ${categoryId}` })
-      }
-      return reply.code(400).send({ error: err.message })
+    // TXN-1: this never writes to rule_id, so a manual re-category here does not
+    // retroactively link (or unlink) any rule; rule_id keeps recording whichever rule,
+    // if any, originally matched this row at import time.
+    if (categoryId === undefined) {
+      // Marking or un-marking a refund: drop a category that no longer fits, so an
+      // income category never ends up on a refund, or a spending one on plain income.
+      const current = existing.category_id ? getCategoryById(existing.category_id) : null
+      const fits = !current || (current.kind === 'spending') === isRefund
+      return fits
+        ? updateTransactionRefund(id, isRefund)
+        : updateTransactionCategoryAndRefund(id, null, isRefund)
     }
+
+    if (categoryId === null) {
+      return updateTransactionCategoryAndRefund(id, null, isRefund ?? !!existing.is_refund)
+    }
+    const category = getCategoryById(categoryId)
+    if (!category) {
+      return reply.code(400).send({ error: `No category found with id: ${categoryId}` })
+    }
+    return updateTransactionCategoryAndRefund(id, categoryId, isRefundFor(existing.direction, category.kind))
   })
 
   // Removes a single transaction. Rules and the parent statement are untouched;

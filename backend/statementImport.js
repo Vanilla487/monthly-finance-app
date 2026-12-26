@@ -1,70 +1,73 @@
-import { getAccountById } from './accounts.js'
-import { getParserForBankType, getCardParserForBankType } from './bankRegistry.js'
+import { getAccountById, getAccountByIban } from './accounts.js'
+import { getParserForBankType } from './bankRegistry.js'
 import { filterToMonth } from './parsers/monthFilter.js'
-import { combineWithCardStatement } from './parsers/combineCardStatement.js'
-import { findMatchingRule } from './rules.js'
+import { findMatchingRule, getAllRules } from './rules.js'
+import { getBuiltinCategory } from './categories.js'
+import { previousMonth, monthLabel } from './months.js'
+import { httpError } from './httpError.js'
 
-function inferMonth(transactions) {
+function mostCommonMonth(transactions) {
   const counts = {}
   for (const txn of transactions) {
     const month = txn.date.slice(0, 7)
     counts[month] = (counts[month] || 0) + 1
   }
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
-  return sorted[0]?.[0]
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 
-export function buildStatementPreview({ accountId, month, csvContent, cardCsvContent }) {
+export function buildStatementPreview({ accountId, month, csvContent }) {
   const account = getAccountById(accountId)
-  if (!account) {
-    const err = new Error(`No account found with id: ${accountId}`)
-    err.statusCode = 404
-    throw err
+  if (!account) throw httpError(404, `No account found with id: ${accountId}`)
+
+  const parsed = getParserForBankType(account.bank_type)(csvContent)
+  const fileMonth = mostCommonMonth(parsed)
+  const effectiveMonth = month || fileMonth
+  if (!effectiveMonth) throw httpError(400, 'This file has no transactions')
+  if (effectiveMonth > previousMonth()) {
+    throw httpError(400, `${monthLabel(effectiveMonth)} hasn’t finished yet. Upload it once the month is over.`)
   }
 
-  const parse = getParserForBankType(account.bank_type)
-  const accountParsed = parse(csvContent)
-
-  // Month comes from the account statement; the card export may span a billing
-  // period that crosses month boundaries, so it doesn't get a vote.
-  const effectiveMonth = month || inferMonth(accountParsed)
-  if (!effectiveMonth) {
-    const err = new Error('Could not determine a month — CSV has no transactions')
-    err.statusCode = 400
-    throw err
+  const inMonth = filterToMonth(parsed, effectiveMonth)
+  if (inMonth.length === 0) {
+    const found = fileMonth ? ` The file is for ${monthLabel(fileMonth)}.` : ''
+    throw httpError(400, `This file has no transactions in ${monthLabel(effectiveMonth)}.${found}`)
   }
 
-  let parsed = accountParsed
-  if (cardCsvContent) {
-    const parseCard = getCardParserForBankType(account.bank_type)
-    parsed = combineWithCardStatement(accountParsed, parseCard(cardCsvContent))
-  }
-
-  // Card bill rows (account debit or card payoff credit) are never real money in or out:
-  // without the card file the account's bill row is the only record of card spending,
-  // so it's only dropped once combineWithCardStatement has replaced it.
-  //
-  // Moves between the user's own pots (N26 Spaces) appear as a matching out/in pair
-  // and are neither spending nor income, so both sides are dropped.
-  const inMonth = filterToMonth(parsed, effectiveMonth).filter(
-    (txn) => !txn.isInternalTransfer && (txn.isOutflow || !txn.isCardSettlement)
-  )
+  const rules = getAllRules()
+  const transfer = getBuiltinCategory('transfer')
 
   const transactions = inMonth.map((txn) => {
-    // Rules categorise spending only; incoming money starts uncategorised and gets a
-    // category if the user marks it as a refund.
-    const match = txn.isOutflow ? findMatchingRule(txn.rawDescription) : null
+    const direction = txn.isOutflow ? 'out' : 'in'
+    const counterpartyIban = txn.counterpartyIban ?? null
+    const ownAccount = getAccountByIban(counterpartyIban)
+    const rule = findMatchingRule({ rawDescription: txn.rawDescription, direction, counterpartyIban }, rules)
+    // The user's own rules come first. Without one, moves between the household's own
+    // accounts and pots are Transfers.
+    const isOwnMove = !rule && (txn.isInternalTransfer || (ownAccount && ownAccount.id !== account.id))
+    const category = rule
+      ? { id: rule.category_id, name: rule.category_name, color: rule.category_color, kind: rule.category_kind }
+      : isOwnMove
+        ? transfer
+        : null
+
     return {
       date: txn.date,
       rawDescription: txn.rawDescription,
       amount: txn.amount,
-      direction: txn.isOutflow ? 'out' : 'in',
-      categoryId: match?.category_id ?? null,
-      categoryName: match?.category_name ?? null,
-      categoryColor: match?.category_color ?? null,
-      ruleId: match?.id ?? null
+      direction,
+      counterpartyIban,
+      spaceName: txn.spaceName ?? null,
+      // Set when the other side is one of the household's accounts, so the review can
+      // warn if it's not categorised as a Transfer.
+      ownAccountName: ownAccount && ownAccount.id !== account.id ? ownAccount.custom_name : null,
+      categoryId: category?.id ?? null,
+      categoryName: category?.name ?? null,
+      categoryColor: category?.color ?? null,
+      categoryKind: category?.kind ?? null,
+      ruleId: rule?.id ?? null,
+      matchedBy: rule ? 'rule' : isOwnMove ? 'own-account' : null
     }
   })
 
-  return { accountId, month: effectiveMonth, transactions }
+  return { accountId: account.id, month: effectiveMonth, transactions }
 }

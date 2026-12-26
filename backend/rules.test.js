@@ -1,50 +1,43 @@
-import { createRule, deleteRule, findMatchingRule } from './rules.js'
+import './testSetup.js'
+import './migrate.js'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createRule, updateRule, findMatchingRule } from './rules.js'
+import { getAllCategories } from './categories.js'
 
-// findMatchingRule reads from the real rules table (not a pure function),
-// so this test creates real rows, checks behavior, then deletes them again.
-// Test substrings are prefixed to make accidental collision with real rules
-// in the dev DB extremely unlikely.
+const id = (name) => getAllCategories().find((c) => c.name === name).id
+const match = (rawDescription, direction = 'out', counterpartyIban = null) =>
+  findMatchingRule({ rawDescription, direction, counterpartyIban })?.display_name ?? null
 
-const GROCERIES_CATEGORY_ID = 1 // seeded 'Groceries' category
+test('text: longest match wins, case-insensitive', () => {
+  createRule({ substring: 'REWE', displayName: 'Rewe', categoryId: id('Groceries') })
+  createRule({ substring: 'REWE MARKT', displayName: 'Rewe Markt', categoryId: id('Groceries') })
+  assert.equal(match('Rewe Markt Berlin'), 'Rewe Markt')
+  assert.equal(match('REWE FILIALE 123'), 'Rewe')
+  assert.equal(match('SOMETHING ELSE'), null)
+})
 
-const createdIds = []
+test('direction limits which rows a rule applies to', () => {
+  createRule({ substring: 'ACME', displayName: 'Acme pay', categoryId: id('Other income'), direction: 'in' })
+  assert.equal(match('ACME GMBH', 'in'), 'Acme pay')
+  assert.equal(match('ACME GMBH', 'out'), null)
+  assert.equal(match('REWE', 'in'), 'Rewe', 'rules apply to both directions by default')
+})
 
-function makeTestRule(substring, displayName) {
-  const rule = createRule({
-    substring,
-    displayName,
-    categoryId: GROCERIES_CATEGORY_ID
-  })
-  createdIds.push(rule.id)
-  return rule
-}
+test('IBAN beats text, whatever the spacing it was typed with', () => {
+  createRule({ displayName: 'To shared', categoryId: id('Transfer'), counterpartyIban: 'de89 3704 0044 0532 0130 00' })
+  assert.equal(match('REWE MARKT', 'out', 'DE89370400440532013000'), 'To shared')
+  assert.equal(match('REWE MARKT', 'out', 'DE02120300000000202051'), 'Rewe Markt')
+})
 
-function check(label, actual, expected) {
-  const pass = actual === expected
-  console.log(`${pass ? 'PASS' : 'FAIL'} — ${label}` + (pass ? '' : ` (expected ${expected}, got ${actual})`))
-}
+test('a rule needs something to match on', () => {
+  assert.throws(() => createRule({ displayName: 'X', categoryId: id('Transfer') }), /text or an IBAN/)
+  assert.throws(() => createRule({ substring: 'X', displayName: 'X', categoryId: 9999 }), /No category/)
+})
 
-try {
-  // --- Test 1: no match ---
-  makeTestRule('ZZTEST_NETFLIX', 'Netflix')
-  const noMatch = findMatchingRule('ZZTEST_SOME_UNRELATED_MERCHANT_XYZ')
-  check('no match returns null', noMatch, null)
-
-  // --- Test 2: single match ---
-  const singleMatchResult = findMatchingRule('ZZTEST_NETFLIX.COM BILLING 07/26')
-  check('single match returns the matching rule', singleMatchResult?.substring, 'ZZTEST_NETFLIX')
-
-  // --- Test 3: multiple overlapping matches, longest substring wins ---
-  makeTestRule('ZZTEST_REWE', 'Rewe')
-  makeTestRule('ZZTEST_REWE MARKT', 'Rewe Markt')
-  const overlapResult = findMatchingRule('ZZTEST_REWE MARKT BERLIN MITTE')
-  check('overlapping matches: longest substring wins', overlapResult?.substring, 'ZZTEST_REWE MARKT')
-
-  // Sanity check the shorter one still matches on its own when the longer substring isn't present
-  const shortOnlyResult = findMatchingRule('ZZTEST_REWE FILIALE 123')
-  check('shorter rule still matches when longer one is absent', shortOnlyResult?.substring, 'ZZTEST_REWE')
-} finally {
-  // cleanup so this doesn't leave test data in the dev database
-  createdIds.forEach(deleteRule)
-  console.log(`Cleaned up ${createdIds.length} test rule(s)`)
-}
+test('editing text keeps the direction and IBAN', () => {
+  const rule = createRule({ substring: 'A', displayName: 'A', categoryId: id('Transfer'), direction: 'in', counterpartyIban: 'DE02120300000000202051' })
+  const updated = updateRule(rule.id, { substring: 'B', displayName: 'B', categoryId: id('Transfer') })
+  assert.equal(updated.direction, 'in')
+  assert.equal(updated.counterparty_iban, 'DE02120300000000202051')
+})

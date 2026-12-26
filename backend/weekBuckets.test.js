@@ -1,12 +1,9 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
 import { getWeekBuckets } from './weekBuckets.js'
 
 function check(label, actual, expected) {
-  const pass = JSON.stringify(actual) === JSON.stringify(expected)
-  console.log(`${pass ? 'PASS' : 'FAIL'} — ${label}`)
-  if (!pass) {
-    console.log('  expected:', JSON.stringify(expected))
-    console.log('  actual:  ', JSON.stringify(actual))
-  }
+  test(label, () => assert.deepEqual(actual, expected))
 }
 
 // June 2026: starts Monday, 30 days — no leading fragment, 5 clean Mon-Sun weeks

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { parse } from './n26.js'
 
 // N26 exports include every Space. Moving money between Spaces appears once from
-// each side; both rows must be flagged so the pair can be dropped.
+// each side; both rows are kept and flagged, so the import can mark them as Transfer.
 const csv = `"Booking Date","Value Date","Partner Name","Partner Iban",Type,"Payment Reference","Account Name","Amount (EUR)","Original Amount","Original Currency","Exchange Rate"
 2026-10-21,2026-10-21,"Main Account",,"Credit Transfer",,"Emergency Fund",500.00,,,
 2026-10-21,2026-10-21,"Emergency Fund",,"Debit Transfer",,"Main Account",-500.00,,,
@@ -21,14 +21,15 @@ const kept = rows.filter((t) => !t.isInternalTransfer)
 assert.equal(internal.length, 4)
 assert.equal(internal.reduce((s, t) => s + (t.isOutflow ? -t.amount : t.amount), 0), 0)
 
-// Real payments stay — including a person paying in, and a direct debit from a Space
+assert.deepEqual(internal.map((t) => t.spaceName), ['Emergency Fund', 'Main Account', 'Main Account', 'Travel 2027'])
+
+// Real payments aren't flagged — including a person paying in, and a direct debit from a Space
 assert.deepEqual(
   kept.map((t) => t.rawDescription),
   ['Lekkerland REWE To Go', 'Max Mustermann', 'Telefonica Germany GmbH + Co. OHG']
 )
 
-// A transfer to a Space that isn't in the file (main-account-only export) is kept:
-// from the main account's point of view that money really did leave.
+// A move to a Space that isn't in the file (main-account-only export) can't be recognised.
 const mainOnly = parse(csv.split('\n').filter((l, i) => i === 0 || /"Main Account",-?\d/.test(l)).join('\n'))
 assert.equal(mainOnly.filter((t) => t.isInternalTransfer).length, 0)
 

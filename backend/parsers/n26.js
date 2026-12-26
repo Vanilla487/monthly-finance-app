@@ -1,4 +1,5 @@
 import { parse as parseCsv } from 'csv-parse/sync'
+import { normalizeIban } from '../iban.js'
 
 const REQUIRED_COLUMNS = ['Booking Date', 'Partner Name', 'Amount (EUR)']
 
@@ -21,10 +22,10 @@ export function parse(fileContent) {
   }
 
   // The export covers the main account and every Space ("Account Name"). Moving money
-  // between them shows up twice — e.g. Main Account -500 to "Emergency Fund" and
-  // Emergency Fund +500 from "Main Account" — and the pair cancels out. Neither side is
-  // spending or income, so both are flagged and dropped at import. Real people and
-  // businesses never match: they aren't Spaces in this file (and usually carry an IBAN).
+  // between them shows up once from each side, e.g. Main Account -500 to "Emergency Fund"
+  // and Emergency Fund +500 from "Main Account". Both rows are kept and flagged, so the
+  // import can categorise them as Transfer. Real people and businesses never match: they
+  // aren't Spaces in this file (and usually carry an IBAN).
   const spaceNames = new Set(records.map((row) => row['Account Name']).filter(Boolean))
 
   return records.map((row) => {
@@ -35,7 +36,9 @@ export function parse(fileContent) {
       rawDescription: partner || row['Payment Reference'] || '',
       amount: Math.abs(amount),
       isOutflow: amount < 0,
-      isInternalTransfer: spaceNames.has(partner) && !row['Partner Iban']
+      isInternalTransfer: spaceNames.has(partner) && !row['Partner Iban'],
+      counterpartyIban: normalizeIban(row['Partner Iban']),
+      spaceName: row['Account Name'] || null
     }
   })
 }

@@ -2,7 +2,7 @@ import { getStatementById } from './statements.js'
 import { getAccountById } from './accounts.js'
 import { getTransactionsByStatement } from './transactions.js'
 import { getWeekBuckets } from './weekBuckets.js'
-import { spendingAmount, incomeAmount, countsAsSpending } from './moneyFlow.js'
+import { spendingAmount, incomeAmount, countsAsSpending, accountNet } from './moneyFlow.js'
 
 export function buildStatementDetail(statementId) {
   const statement = getStatementById(statementId)
@@ -18,6 +18,9 @@ export function buildStatementDetail(statementId) {
   // total = spending (refunds already netted off); totalIn = money received
   const total = transactions.reduce((sum, t) => sum + spendingAmount(t), 0)
   const totalIn = transactions.reduce((sum, t) => sum + incomeAmount(t), 0)
+
+  // net = the account's balance change: every movement, transfers included
+  const net = transactions.reduce((sum, t) => sum + accountNet(t), 0)
 
   const totalsByCategory = {}
   for (const t of transactions.filter(countsAsSpending)) {
@@ -48,8 +51,10 @@ export function buildStatementDetail(statementId) {
       month: statement.month,
       bankType: account?.bank_type,
       customName: account?.custom_name,
+      ownerName: account?.owner_name ?? null,
       total,
-      totalIn
+      totalIn,
+      net
     },
     categoryTotals,
     weeks,
@@ -65,6 +70,9 @@ export function buildStatementDetail(statementId) {
       categoryId: t.category_id,
       categoryName: t.category_name,
       categoryColor: t.category_color,
+      categoryKind: t.category_kind,
+      counterpartyIban: t.counterparty_iban,
+      spaceName: t.space_name,
       ruleId: t.rule_id
     }))
   }
