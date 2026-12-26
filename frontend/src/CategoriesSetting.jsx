@@ -18,6 +18,8 @@ function ColorSwatchPicker({ colors, selected, onSelect }) {
   )
 }
 
+const KIND_LABELS = { spending: 'Spending', income: 'Income', transfer: 'Not counted', invested: 'Not spending' }
+
 function CategoryRow({ category, colors, onSaved, onDeleted }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(category.name)
@@ -64,6 +66,7 @@ function CategoryRow({ category, colors, onSaved, onDeleted }) {
       })
       if (response.status === 409) {
         const data = await response.json()
+        if (data.ruleCount === undefined) throw new Error(data.error)
         setError(
           `Can't delete — still used by ${data.ruleCount} rule(s) and ${data.transactionCount} transaction(s). Reassign or remove those first.`
         )
@@ -108,8 +111,17 @@ function CategoryRow({ category, colors, onSaved, onDeleted }) {
       </span>
       {error && <p className="form-error">{error}</p>}
       <div className="row-actions">
-        <button className="btn-secondary" onClick={() => setEditing(true)}>Rename</button>
-        <button className="btn-danger" onClick={handleDelete}>Delete</button>
+        <span className="caption">{KIND_LABELS[category.kind]}</span>
+        {category.is_builtin ? (
+          <span className="caption">Built in</span>
+        ) : category.member_id ? (
+          <span className="caption">Follows the person’s name</span>
+        ) : (
+          <>
+            <button className="btn-secondary" onClick={() => setEditing(true)}>Rename</button>
+            <button className="btn-danger" onClick={handleDelete}>Delete</button>
+          </>
+        )}
       </div>
     </div>
   )
@@ -118,6 +130,7 @@ function CategoryRow({ category, colors, onSaved, onDeleted }) {
 function NewCategoryForm({ colors, onCreated }) {
   const [name, setName] = useState('')
   const [color, setColor] = useState(colors[0])
+  const [kind, setKind] = useState('spending')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
@@ -132,7 +145,7 @@ function NewCategoryForm({ colors, onCreated }) {
       const response = await fetch('http://localhost:3000/api/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), color })
+        body: JSON.stringify({ name: name.trim(), color, kind })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Failed to create category')
@@ -155,6 +168,10 @@ function NewCategoryForm({ colors, onCreated }) {
         onChange={(e) => setName(e.target.value)}
         disabled={saving}
       />
+      <select value={kind} onChange={(e) => setKind(e.target.value)} disabled={saving} aria-label="Kind">
+        <option value="spending">Spending</option>
+        <option value="income">Income</option>
+      </select>
       <ColorSwatchPicker colors={colors} selected={color} onSelect={setColor} />
       <button className="btn-primary" onClick={handleCreate} disabled={saving}>
         {saving ? 'Adding…' : '+ Add category'}

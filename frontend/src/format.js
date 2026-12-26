@@ -1,0 +1,53 @@
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+const number = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const plain = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 })
+
+// 3420.23 -> "3,420.23 €", -5 -> "−5.00 €"
+export function formatMoney(amount) {
+  const rounded = Math.round(amount * 100) / 100
+  return `${rounded < 0 ? '−' : ''}${number.format(Math.abs(rounded))} €`
+}
+
+// 20000 -> "20,000", for filling in an input
+export function formatPlainNumber(amount) {
+  return plain.format(amount)
+}
+
+// "2026-11" -> { name: "November", year: "2026" }
+export function monthParts(month) {
+  const [year, m] = month.split('-')
+  return { name: MONTHS[Number(m) - 1], year }
+}
+
+// "2026-11-12" -> "12 Nov"
+export function formatShortDate(isoDate) {
+  const [, m, d] = isoDate.split('-').map(Number)
+  return `${d} ${MONTHS[m - 1].slice(0, 3)}`
+}
+
+// ["Lewis", "Ida", "Sam"] -> "Lewis, Ida and Sam"
+export function joinNames(names) {
+  if (names.length < 2) return names.join('')
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+}
+
+// Reads English and German styles: "20,000", "1.234,56", "1,234.56", "12,50", "1234.5".
+// A lone separator followed by exactly three digits marks thousands ("20,000" is
+// twenty thousand, not twenty). Returns NaN when it isn't a number.
+export function parseAmount(text) {
+  const cleaned = text.trim().replace(/[\s€]/g, '')
+  if (!/^-?\d[\d.,]*$/.test(cleaned)) return NaN
+  const lastDot = cleaned.lastIndexOf('.')
+  const lastComma = cleaned.lastIndexOf(',')
+  let decimal = null
+  if (lastDot >= 0 && lastComma >= 0) {
+    decimal = lastDot > lastComma ? '.' : ','
+  } else if (lastDot >= 0 || lastComma >= 0) {
+    const separator = lastDot >= 0 ? '.' : ','
+    const isThousands = new RegExp(`^-?[1-9]\\d{0,2}(\\${separator}\\d{3})+$`).test(cleaned)
+    if (!isThousands) decimal = separator
+  }
+  const digits = decimal === ',' ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(/,/g, '')
+  return Number(decimal === null ? digits.replace(/\./g, '') : digits)
+}

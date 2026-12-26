@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Modal from './Modal'
+import { parseAmount } from './format'
+import { categoryGroups } from './categoryGroups'
 
 // Last day of a "YYYY-MM" month, as "YYYY-MM-DD"
 function lastDayOf(month) {
@@ -8,24 +10,20 @@ function lastDayOf(month) {
   return `${month}-${String(day).padStart(2, '0')}`
 }
 
-// Accepts "1.234,56", "1234,56" or "1234.56"
-function parseAmount(text) {
-  const cleaned = text.trim().replace(/\s|€/g, '')
-  const normalized = cleaned.includes(',') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned
-  return Number(normalized)
-}
-
 function AddTransactionModal({ statementId, month, categories, onClose, onAdded }) {
   const [direction, setDirection] = useState('out')
   const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(`${month}-01`)
   const [categoryId, setCategoryId] = useState('')
-  const [countsAgainstSpending, setCountsAgainstSpending] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
-  const showCategory = direction === 'out' || countsAgainstSpending
+  // The two directions offer different categories
+  function changeDirection(next) {
+    setDirection(next)
+    setCategoryId('')
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -46,8 +44,7 @@ function AddTransactionModal({ statementId, month, categories, onClose, onAdded 
           name: name.trim(),
           amount: parsedAmount,
           direction,
-          isRefund: direction === 'in' && countsAgainstSpending,
-          categoryId: showCategory && categoryId ? Number(categoryId) : null
+          categoryId: categoryId ? Number(categoryId) : null
         })
       })
       const data = await response.json()
@@ -65,10 +62,10 @@ function AddTransactionModal({ statementId, month, categories, onClose, onAdded 
         <h3>Add transaction</h3>
 
         <div className="view-switch" role="radiogroup" aria-label="Money in or out">
-          <button type="button" role="radio" aria-checked={direction === 'out'} className={direction === 'out' ? 'active' : ''} onClick={() => setDirection('out')}>
+          <button type="button" role="radio" aria-checked={direction === 'out'} className={direction === 'out' ? 'active' : ''} onClick={() => changeDirection('out')}>
             Outgoing
           </button>
-          <button type="button" role="radio" aria-checked={direction === 'in'} className={direction === 'in' ? 'active' : ''} onClick={() => setDirection('in')}>
+          <button type="button" role="radio" aria-checked={direction === 'in'} className={direction === 'in' ? 'active' : ''} onClick={() => changeDirection('in')}>
             Incoming
           </button>
         </div>
@@ -89,27 +86,18 @@ function AddTransactionModal({ statementId, month, categories, onClose, onAdded 
           </label>
         </div>
 
-        {direction === 'in' && (
-          <label className="add-txn-check">
-            <input type="checkbox" checked={countsAgainstSpending} onChange={(e) => setCountsAgainstSpending(e.target.checked)} />
-            <span>
-              Take it off spending
-              <small>For a refund or someone paying back their share. Otherwise it counts as incoming money.</small>
-            </span>
-          </label>
-        )}
-
-        {showCategory && (
-          <label>
-            Category
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Uncategorized</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>{cat.name}</option>
-              ))}
-            </select>
-          </label>
-        )}
+        <label>
+          Category
+          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="">Uncategorized</option>
+            {categoryGroups(categories, direction).map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.items.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          {direction === 'in' && <small>For a refund, or someone paying back their share, pick what it was for under “Refund for”.</small>}
+        </label>
 
         {error && <p className="form-error">{error}</p>}
 

@@ -31,7 +31,7 @@
   --track: #e2e8f0;             /* empty part of bar charts and the donut */
 
   /* ---- Actions and feedback ---- */
-  --action-primary: #475569;
+  --action-primary: #0f172a;
   --action-primary-hover: #334155;
   --focus-ring: #475569;
   --link: #2563eb;
@@ -59,7 +59,6 @@
 
   /* ---- Bank brand colors ---- */
   --bank-n26: #5eb4a2;
-  --bank-db: #495391;
   --bank-apobank: #002068;
 
   /* ---- Type ---- */
