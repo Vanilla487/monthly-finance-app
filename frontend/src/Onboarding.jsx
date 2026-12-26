@@ -22,8 +22,9 @@ function ChecklistRow({ icon, title, subtitle, state, onOpen }) {
 function Onboarding({ data, onOpenDialog, onUpload, onCompleted }) {
   const { members, accounts, savingsStart, months, setup } = data
   const uploadMonth = monthParts(setup.uploadMonth).name
-  const current = months.find((m) => m.month === setup.uploadMonth)
-  const uploaded = current?.uploaded ?? 0
+  // Any month will do; the newest one with a statement is the one mentioned
+  const started = months.find((m) => m.uploaded > 0)
+  const startedName = started && monthParts(started.month).name
 
   const steps = [
     {
@@ -55,14 +56,15 @@ function Onboarding({ data, onOpenDialog, onUpload, onCompleted }) {
     {
       icon: 'upload',
       title: 'Upload your first month',
-      done: uploaded > 0,
+      done: !!started,
       locked: 'Set your starting savings first',
       active: `${uploadMonth} is ready to upload`,
       doneText:
-        uploaded === current?.total
-          ? `${uploadMonth} upload is complete`
-          : `${uploadMonth}: ${uploaded} of ${current?.total} statements`,
-      onOpen: () => onUpload(setup.uploadMonth)
+        started &&
+        (started.uploaded === started.total
+          ? `${startedName} upload is complete`
+          : `${startedName}: ${started.uploaded} of ${started.total} statements`),
+      onOpen: () => onUpload(started?.month ?? setup.uploadMonth)
     }
   ]
 

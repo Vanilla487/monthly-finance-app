@@ -1,7 +1,7 @@
 import { getAllMembers, saveMembers } from '../members.js'
 import { getSavingsStart, setSavingsStart } from '../savings.js'
 import { getSetting, setSetting } from '../settings.js'
-import { buildMonthOverview } from '../monthOverview.js'
+import { buildMonthOverview, buildUploadMonths } from '../monthOverview.js'
 import { previousMonth } from '../months.js'
 import { sendError } from '../httpError.js'
 
@@ -27,6 +27,8 @@ export default async function householdRoutes(fastify) {
   })
 
   fastify.get('/api/months', async () => buildMonthOverview())
+
+  fastify.get('/api/upload-months', async () => buildUploadMonths())
 
   // uploadMonth: the latest finished month, the one the first upload is for
   fastify.get('/api/setup', async () => ({
