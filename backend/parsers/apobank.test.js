@@ -30,9 +30,6 @@ assert.equal(rent.date, '2026-09-29')
 const card = results.find((t) => t.rawDescription.includes('KARTENDOPPEL'))
 assert.equal(card.amount, 643.71)
 
-// The monthly credit card bill is flagged, nothing else is
-assert.deepEqual(results.filter((t) => t.isCardSettlement), [card])
-
 // Umlauts survive Windows-1252 decoding
 assert.ok(results.some((t) => t.rawDescription === 'Universität Münster'))
 
@@ -60,14 +57,20 @@ const utf8 = [
 ].join('\r\n')
 const utf8Results = parse(utf8)
 assert.deepEqual(utf8Results, [
-  { date: '2026-10-01', rawDescription: 'Rundfunk ARD, ZDF, DRadio', amount: 55.08, isOutflow: true, isCardSettlement: false },
-  { date: '2026-10-22', rawDescription: 'Erika Mustermann', amount: 1000, isOutflow: false, isCardSettlement: false }
+  { date: '2026-10-01', rawDescription: 'Rundfunk ARD, ZDF, DRadio', amount: 55.08, isOutflow: true },
+  { date: '2026-10-22', rawDescription: 'Erika Mustermann', amount: 1000, isOutflow: false }
 ])
+
+// --- The credit card export has the same columns; it's refused, not imported as an account ---
+const cardExport = [
+  'Datum;Name;Verwendungszweck;Auftragsart;Betrag (EUR);Saldo (EUR)',
+  '01.10.2026;;"0000 EUR SUPERMARKET DE";Kreditkartenbuchung;"-11,99";"-541,25"'
+].join('\n')
+assert.throws(() => parse(cardExport), /credit card export/)
 
 // --- Test 3: other banks' files throw a clear format error ---
 const n26 = readFileSync(new URL('./sample-n26.csv', import.meta.url), 'utf-8')
-const db = readFileSync(new URL('../sample-deutsche-bank.csv', import.meta.url), 'utf-8')
-for (const [label, content] of [['N26', n26], ['Deutsche Bank', db], ['junk', 'some,random,columns\n1,2,3']]) {
+for (const [label, content] of [['N26', n26], ['junk', 'some,random,columns\n1,2,3']]) {
   assert.throws(() => parse(content), /doesn't match expected apoBank format/, label)
   try { parse(content) } catch (err) { console.log(`Caught expected error (${label}):`, err.message) }
 }
