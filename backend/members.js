@@ -40,8 +40,19 @@ export function saveMembers(list) {
         const { lastInsertRowid } = db
           .prepare('INSERT INTO members (name, color) VALUES (?, ?)')
           .run(name, MEMBER_COLORS[count % MEMBER_COLORS.length])
-        db.prepare("INSERT INTO categories (name, color, kind, member_id) VALUES (?, 'green', 'income', ?)")
-          .run(salaryName(name), lastInsertRowid)
+        // Pick up a salary category left from before (e.g. kept by a reset for its rules)
+        const { changes } = db
+          .prepare(
+            `UPDATE categories SET member_id = ? WHERE id = (
+               SELECT id FROM categories
+               WHERE name = ? COLLATE NOCASE AND kind = 'income' AND member_id IS NULL LIMIT 1
+             )`
+          )
+          .run(lastInsertRowid, salaryName(name))
+        if (changes === 0) {
+          db.prepare("INSERT INTO categories (name, color, kind, member_id) VALUES (?, 'green', 'income', ?)")
+            .run(salaryName(name), lastInsertRowid)
+        }
       }
     }
   })()
