@@ -12,7 +12,7 @@ import {
   updateTransactionCategoryAndRefund
 } from './transactions.js'
 
-export function commitStatement({ accountId, month, transactions, fileName = null }) {
+export function commitStatement({ accountId, month, transactions, fileName = null, closingBalance = null }) {
   const existing = findStatementByAccountAndMonth(accountId, month)
 
   const commit = db.transaction(() => {
@@ -26,7 +26,7 @@ export function commitStatement({ accountId, month, transactions, fileName = nul
       deleteStatement(existing.id)
     }
 
-    const statement = createStatement({ accountId, month, fileName })
+    const statement = createStatement({ accountId, month, fileName, closingBalance })
 
     for (const txn of transactions) {
       const direction = txn.direction === 'in' ? 'in' : 'out'
@@ -35,7 +35,7 @@ export function commitStatement({ accountId, month, transactions, fileName = nul
         statementId: statement.id,
         date: txn.date,
         rawDescription: txn.rawDescription,
-        displayName: txn.rawDescription,
+        displayName: txn.displayName || txn.rawDescription,
         amount: txn.amount,
         direction,
         isRefund: isRefundFor(direction, category?.kind),

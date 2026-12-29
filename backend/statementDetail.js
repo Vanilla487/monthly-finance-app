@@ -1,10 +1,11 @@
-import { getStatementById } from './statements.js'
+import { getStatementById, isLatestStatement } from './statements.js'
 import { getAccountById, getAccountByIban } from './accounts.js'
 import { getTransactionsByStatement } from './transactions.js'
+import { BASE_CURRENCY, getRate, monthEnd, toDay } from './exchangeRates.js'
 import { getWeekBuckets } from './weekBuckets.js'
 import { spendingAmount, incomeAmount, countsAsSpending, accountNet } from './moneyFlow.js'
 
-export function buildStatementDetail(statementId) {
+export async function buildStatementDetail(statementId) {
   const statement = getStatementById(statementId)
   if (!statement) {
     const err = new Error(`No statement found with id: ${statementId}`)
@@ -13,6 +14,11 @@ export function buildStatementDetail(statementId) {
   }
 
   const account = getAccountById(statement.account_id)
+  const currency = account?.currency ?? BASE_CURRENCY
+  const rate = await getRate(currency, monthEnd(statement.month))
+  // The newest balance is what the account is worth now, so it follows today's rate
+  const balanceDay = isLatestStatement(statement) ? toDay() : monthEnd(statement.month)
+  const balanceRate = await getRate(currency, balanceDay)
   const transactions = getTransactionsByStatement(statementId)
 
   // total = spending (refunds already netted off); totalIn = money received
@@ -55,7 +61,13 @@ export function buildStatementDetail(statementId) {
       ownerName: account?.owner_name ?? null,
       total,
       totalIn,
-      net
+      net,
+      currency,
+      closingBalance: statement.closing_balance,
+      // Euros for one unit, see getRate. rate: at the end of the month
+      rate,
+      balanceRate,
+      balanceDay
     },
     categoryTotals,
     weeks,

@@ -45,7 +45,7 @@ function AccountCard({ slot, onOpenStatement, onUpload }) {
     <button
       className="account-card"
       onClick={uploaded ? () => onOpenStatement(slot.statementId) : onUpload}
-      aria-label={uploaded ? `Open ${slot.accountName}: ${formatMoney(slot.net)}${attention ? `, ${attention}` : ''}` : `Upload a statement for ${slot.accountName}`}
+      aria-label={uploaded ? `Open ${slot.accountName}: ${formatMoney(slot.net, slot.currency)}${attention ? `, ${attention}` : ''}` : `Upload a statement for ${slot.accountName}`}
     >
       <span className="account-card-header">
         <BankLogo bankType={slot.bankType} />
@@ -56,7 +56,14 @@ function AccountCard({ slot, onOpenStatement, onUpload }) {
         {attention && <span className="account-card-alert" title={attention}><Icon name="alert" /></span>}
         {!uploaded && <span className="account-card-icon" title="No statement yet"><Icon name="upload" /></span>}
       </span>
-      <span className="account-card-amount">{formatMoney(slot.net)}</span>
+      <span className="account-card-amount">{formatMoney(slot.net, slot.currency)}</span>
+      {/* What an account in another currency holds, e.g. "Balance £200.00 · €230.00" */}
+      {slot.closingBalance !== null && slot.currency !== 'EUR' && (
+        <span className="account-card-balance">
+          Balance {formatMoney(slot.closingBalance, slot.currency)}
+          {slot.balanceInEuros !== null && ` · ${formatMoney(slot.balanceInEuros)}`}
+        </span>
+      )}
       {uploaded ? <CategoryBars breakdown={slot.categoryBreakdown} /> : <EmptyBars />}
     </button>
   )

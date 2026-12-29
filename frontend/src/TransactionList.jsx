@@ -25,7 +25,7 @@ function FilterMenu({ label, value, onChange, children }) {
 }
 
 // One of the statement's two lists ("Transactions" or "Income"), with its own filters.
-function TransactionList({ title, rows, weeks, categories, badge, defaultOpen, search, onSearch, onCategory, onOpenRow }) {
+function TransactionList({ title, rows, currency, weeks, categories, badge, defaultOpen, search, onSearch, onCategory, onOpenRow }) {
   const [open, setOpen] = useState(defaultOpen)
   const [week, setWeek] = useState('')
   const [category, setCategory] = useState('')
@@ -70,12 +70,12 @@ function TransactionList({ title, rows, weeks, categories, badge, defaultOpen, s
     <StatementSection title={title} aside={open ? filters : <span className="badge">{badge}</span>} open={open} onToggle={() => setOpen(!open)} showSource>
       {isFiltered && (
         <p className="list-result" aria-live="polite">
-          {countLabel(visible.length, 'match', 'matches')} · <strong>{formatMoney(total)}</strong>
+          {countLabel(visible.length, 'match', 'matches')} · <strong>{formatMoney(total, currency)}</strong>
           <button className="link-button" onClick={clear}>Clear filters</button>
         </p>
       )}
       {visible.map((t) => (
-        <StatementRow key={t.id} row={t} categories={categories} showSource allowEmpty={false} onCategory={(c) => onCategory(t, c)} onOpen={() => onOpenRow(t)} />
+        <StatementRow key={t.id} row={t} currency={currency} categories={categories} showSource allowEmpty={false} onCategory={(c) => onCategory(t, c)} onOpen={() => onOpenRow(t)} />
       ))}
       {visible.length === 0 && <p className="list-empty">{isFiltered ? 'Nothing matches these filters.' : `No ${title.toLowerCase()} this month.`}</p>}
     </StatementSection>

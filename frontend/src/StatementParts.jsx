@@ -71,9 +71,16 @@ export function CategorySelect({ row, categories, onChange, allowEmpty = true })
   )
 }
 
+// Some banks wrap the name in card numbers and dates; then the backend has already
+// picked out the part that stays the same
+function ruleText({ displayName, rawDescription }) {
+  const isPart = displayName && displayName !== rawDescription && rawDescription.includes(displayName)
+  return isPart ? displayName : suggestSubstring(rawDescription)
+}
+
 function RuleForm({ row, onSaved, onCancel }) {
   const [matchBy, setMatchBy] = useState('text')
-  const [text, setText] = useState(suggestSubstring(row.rawDescription))
+  const [text, setText] = useState(ruleText(row))
   const [saving, setSaving] = useState(false)
 
   async function save(e) {
@@ -83,7 +90,7 @@ function RuleForm({ row, onSaved, onCancel }) {
       const rule = await api('/rules', {
         method: 'POST',
         body: {
-          displayName: row.rawDescription,
+          displayName: row.displayName ?? row.rawDescription,
           categoryId: row.categoryId,
           // Income only comes in; anything else can go both ways (a refund, a transfer back)
           direction: row.categoryKind === 'income' ? 'in' : 'any',
@@ -124,7 +131,7 @@ function sourceLabel(row) {
 }
 
 // onOpen makes the description a button that shows the transaction's details
-export function StatementRow({ row, categories, showSource = false, allowEmpty, onCategory, onRuleSaved, onOpen }) {
+export function StatementRow({ row, currency, categories, showSource = false, allowEmpty, onCategory, onRuleSaved, onOpen }) {
   const [ruleOpen, setRuleOpen] = useState(false)
   const transfer = categories.find((c) => c.kind === 'transfer')
   const missedTransfer = row.ownAccountName && row.categoryKind !== 'transfer' && transfer
@@ -148,7 +155,7 @@ export function StatementRow({ row, categories, showSource = false, allowEmpty, 
             </small>
           )}
         </span>
-        <span className={`review-amount ${isIn ? 'amount-in' : ''}`}>{formatMoney(isIn ? row.amount : -row.amount)}</span>
+        <span className={`review-amount ${isIn ? 'amount-in' : ''}`}>{formatMoney(isIn ? row.amount : -row.amount, currency)}</span>
         <span className="review-category">
           <CategorySelect row={row} categories={categories} allowEmpty={allowEmpty} onChange={(category) => { setRuleOpen(false); onCategory(category) }} />
           {onRuleSaved && row.categoryId && (
@@ -168,7 +175,7 @@ export function StatementRow({ row, categories, showSource = false, allowEmpty, 
 
 // "Matched by your rules" and "Needs a category". Each row has a `key` and `wasMatched`,
 // the section it started in, so nothing jumps away while you work.
-export function ReviewSections({ rows, setRows, categories }) {
+export function ReviewSections({ rows, currency, setRows, categories }) {
   const [matchedOpen, setMatchedOpen] = useState(false)
   const [needsOpen, setNeedsOpen] = useState(true)
 
@@ -191,7 +198,7 @@ export function ReviewSections({ rows, setRows, categories }) {
           onToggle={() => setMatchedOpen(!matchedOpen)}
           showSource
         >
-          {matched.map((r) => <StatementRow key={r.key} row={r} categories={categories} showSource onCategory={setCategory(r.key)} />)}
+          {matched.map((r) => <StatementRow key={r.key} row={r} currency={currency} categories={categories} showSource onCategory={setCategory(r.key)} />)}
         </StatementSection>
       )}
       {needs.length > 0 && (
@@ -203,7 +210,7 @@ export function ReviewSections({ rows, setRows, categories }) {
           open={needsOpen}
           onToggle={() => setNeedsOpen(!needsOpen)}
         >
-          {needs.map((r) => <StatementRow key={r.key} row={r} categories={categories} onCategory={setCategory(r.key)} onRuleSaved={applyRule(r.key)} />)}
+          {needs.map((r) => <StatementRow key={r.key} row={r} currency={currency} categories={categories} onCategory={setCategory(r.key)} onRuleSaved={applyRule(r.key)} />)}
         </StatementSection>
       )}
     </>

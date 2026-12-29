@@ -1,7 +1,12 @@
 import n26Logo from './assets/N26_idQBiV8Ehj_0.svg'
 import apobankLogo from './assets/apobank.svg'
+import rbsLogo from './assets/rbs.svg'
 
-const BANKS = { n26: { logo: n26Logo, label: 'N26' }, apobank: { logo: apobankLogo, label: 'apoBank' } }
+const BANKS = {
+  n26: { logo: n26Logo, label: 'N26' },
+  apobank: { logo: apobankLogo, label: 'apoBank' },
+  rbs: { logo: rbsLogo, label: 'RBS' }
+}
 
 function BankLogo({ bankType, className = '' }) {
   const bank = BANKS[bankType]

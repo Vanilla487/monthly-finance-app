@@ -143,7 +143,7 @@ function App() {
 
       {dialog === 'household' && <HouseholdDialog members={data.members} onClose={closeDialog} onSaved={savedDialog} />}
       {dialog === 'accounts' && <AccountsDialog members={data.members} onClose={closeDialog} onChanged={reload} />}
-      {dialog === 'savings' && <SavingsDialog start={data.savingsStart} onClose={closeDialog} onSaved={savedDialog} />}
+      {dialog === 'savings' && <SavingsDialog start={data.savingsStart} accounts={data.accounts} onClose={closeDialog} onSaved={savedDialog} />}
       {dialog === 'categories' && (
         <Modal onClose={savedDialog} label="Categories"><CategoriesSettings onBack={savedDialog} /></Modal>
       )}
