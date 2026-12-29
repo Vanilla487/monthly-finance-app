@@ -90,9 +90,6 @@ export default async function transactionsRoutes(fastify) {
       }
     }
 
-    // TXN-1: this never writes to rule_id, so a manual re-category here does not
-    // retroactively link (or unlink) any rule; rule_id keeps recording whichever rule,
-    // if any, originally matched this row at import time.
     if (categoryId === undefined) {
       // Marking or un-marking a refund: drop a category that no longer fits, so an
       // income category never ends up on a refund, or a spending one on plain income.

@@ -4,6 +4,7 @@ import { filterToMonth } from './parsers/monthFilter.js'
 import { findMatchingRule, getAllRules } from './rules.js'
 import { getBuiltinCategory } from './categories.js'
 import { previousMonth, monthLabel } from './months.js'
+import { isRefundFor } from './moneyFlow.js'
 import { httpError } from './httpError.js'
 
 function mostCommonMonth(transactions) {
@@ -55,6 +56,7 @@ export function buildStatementPreview({ accountId, month, csvContent }) {
       rawDescription: txn.rawDescription,
       amount: txn.amount,
       direction,
+      isRefund: isRefundFor(direction, category?.kind),
       counterpartyIban,
       spaceName: txn.spaceName ?? null,
       // Set when the other side is one of the household's accounts, so the review can

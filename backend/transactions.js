@@ -12,12 +12,13 @@ export function createTransaction({
   categoryId = null,
   ruleId = null,
   counterpartyIban = null,
-  spaceName = null
+  spaceName = null,
+  matchedBy = null
 }) {
   const stmt = db.prepare(
     `INSERT INTO transactions
-     (statement_id, date, raw_description, display_name, amount, direction, is_refund, is_manual, category_id, rule_id, counterparty_iban, space_name)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     (statement_id, date, raw_description, display_name, amount, direction, is_refund, is_manual, category_id, rule_id, counterparty_iban, space_name, matched_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
   const result = stmt.run(
     statementId,
@@ -31,7 +32,8 @@ export function createTransaction({
     categoryId,
     ruleId,
     counterpartyIban,
-    spaceName
+    spaceName,
+    matchedBy
   )
   return getTransactionById(result.lastInsertRowid)
 }
@@ -54,10 +56,13 @@ export function getTransactionsByStatement(statementId) {
 }
 
 // Sets both at once: whether incoming money is a refund follows from its category.
-export function updateTransactionCategoryAndRefund(id, categoryId, isRefund) {
-  db.prepare('UPDATE transactions SET category_id = ?, is_refund = ? WHERE id = ?').run(
+// The rule goes with it: a category picked by hand no longer comes from the old rule.
+export function updateTransactionCategoryAndRefund(id, categoryId, isRefund, ruleId = null) {
+  db.prepare('UPDATE transactions SET category_id = ?, is_refund = ?, rule_id = ?, matched_by = ? WHERE id = ?').run(
     categoryId,
     isRefund ? 1 : 0,
+    ruleId,
+    ruleId ? 'rule' : null,
     id
   )
   return getTransactionById(id)

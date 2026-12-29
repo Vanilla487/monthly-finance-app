@@ -1,5 +1,5 @@
 import { getStatementById } from './statements.js'
-import { getAccountById } from './accounts.js'
+import { getAccountById, getAccountByIban } from './accounts.js'
 import { getTransactionsByStatement } from './transactions.js'
 import { getWeekBuckets } from './weekBuckets.js'
 import { spendingAmount, incomeAmount, countsAsSpending, accountNet } from './moneyFlow.js'
@@ -49,6 +49,7 @@ export function buildStatementDetail(statementId) {
       id: statement.id,
       accountId: statement.account_id,
       month: statement.month,
+      fileName: statement.file_name,
       bankType: account?.bank_type,
       customName: account?.custom_name,
       ownerName: account?.owner_name ?? null,
@@ -58,22 +59,28 @@ export function buildStatementDetail(statementId) {
     },
     categoryTotals,
     weeks,
-    transactions: transactions.map((t) => ({
-      id: t.id,
-      date: t.date,
-      rawDescription: t.raw_description,
-      displayName: t.display_name,
-      amount: t.amount,
-      direction: t.direction,
-      isRefund: !!t.is_refund,
-      isManual: !!t.is_manual,
-      categoryId: t.category_id,
-      categoryName: t.category_name,
-      categoryColor: t.category_color,
-      categoryKind: t.category_kind,
-      counterpartyIban: t.counterparty_iban,
-      spaceName: t.space_name,
-      ruleId: t.rule_id
-    }))
+    transactions: transactions.map((t) => {
+      const other = getAccountByIban(t.counterparty_iban)
+      return {
+        id: t.id,
+        date: t.date,
+        rawDescription: t.raw_description,
+        displayName: t.display_name,
+        amount: t.amount,
+        direction: t.direction,
+        isRefund: !!t.is_refund,
+        isManual: !!t.is_manual,
+        categoryId: t.category_id,
+        categoryName: t.category_name,
+        categoryColor: t.category_color,
+        categoryKind: t.category_kind,
+        counterpartyIban: t.counterparty_iban,
+        spaceName: t.space_name,
+        ruleId: t.rule_id,
+        matchedBy: t.matched_by,
+        // Set when the other side is one of the household's own accounts
+        ownAccountName: other && other.id !== statement.account_id ? other.custom_name : null
+      }
+    })
   }
 }
