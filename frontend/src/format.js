@@ -1,12 +1,23 @@
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 const number = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const whole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
 const plain = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 })
 
-// 3420.23 -> "3,420.23 €", -5 -> "−5.00 €"
+// 3420.23 -> "€3,420.23", -5 -> "−€5.00"
 export function formatMoney(amount) {
   const rounded = Math.round(amount * 100) / 100
-  return `${rounded < 0 ? '−' : ''}${number.format(Math.abs(rounded))} €`
+  return `${rounded < 0 ? '−' : ''}€${number.format(Math.abs(rounded))}`
+}
+
+// 128.4 -> "€128", for chart labels
+export function formatWholeMoney(amount) {
+  return `€${whole.format(amount)}`
+}
+
+// countLabel(1, "transaction") -> "1 transaction", countLabel(2, "entry", "entries") -> "2 entries"
+export function countLabel(n, one, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`
 }
 
 // 20000 -> "20,000", for filling in an input

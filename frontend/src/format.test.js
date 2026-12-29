@@ -13,7 +13,7 @@ test('amounts typed in English or German style', () => {
 })
 
 test('money is shown with a real minus sign, and never as minus zero', () => {
-  assert.equal(formatMoney(3420.23), '3,420.23 €')
-  assert.equal(formatMoney(-270), '−270.00 €')
-  assert.equal(formatMoney(-0.001), '0.00 €')
+  assert.equal(formatMoney(3420.23), '€3,420.23')
+  assert.equal(formatMoney(-270), '−€270.00')
+  assert.equal(formatMoney(-0.001), '€0.00')
 })

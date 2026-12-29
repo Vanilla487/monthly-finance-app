@@ -103,6 +103,36 @@ test('both sides of a transfer become Transfer, and salaries and refunds count c
   assert.deepEqual([marked.is_refund, marked.category_id], [1, null])
 })
 
+test('statement view: file name, where categories came from, and saving a batch', async () => {
+  const at = shiftMonth(month, -5)
+  const preview = await call('POST', '/api/statements/preview', {
+    accountId: lewis.id, month: at,
+    csvContent: n26([['01', 'REWE Markt', '', '-10.00'], ['02', 'Household', SHARED, '-50.00'], ['03', 'Shop', '', '-7.00'], ['04', 'Friend', '', '20.00']], at)
+  })
+  const { statement } = await call('POST', '/api/statements', { ...preview, fileName: 'nov.csv' }, 201)
+  const url = `/api/statements/${statement.id}`
+  const before = await call('GET', url)
+  assert.equal(before.statement.fileName, 'nov.csv')
+  assert.deepEqual(before.transactions.map((t) => t.matchedBy), ['rule', 'own-account', null, null])
+  assert.equal(before.transactions[1].ownAccountName, 'Shared')
+
+  const [rewe, , shop, friend] = before.transactions
+  const eatingOut = await byName('Eating Out')
+  // One bad change: nothing is saved
+  await call('PATCH', `${url}/categories`, { changes: [{ id: shop.id, categoryId: eatingOut.id }, { id: 99999, categoryId: eatingOut.id }] }, 400)
+  assert.equal((await call('GET', url)).transactions[2].categoryId, null)
+
+  const after = await call('PATCH', `${url}/categories`, {
+    changes: [rewe, shop, friend].map((t) => ({ id: t.id, categoryId: eatingOut.id }))
+  })
+  assert.deepEqual(after.transactions.map((t) => [t.categoryName, t.matchedBy]), [
+    ['Eating Out', null], ['Transfer', 'own-account'], ['Eating Out', null], ['Eating Out', null]
+  ])
+  assert.equal(after.transactions[3].isRefund, true, 'money in under a spending category is a refund')
+  assert.equal(after.statement.total, -3)
+  await call('DELETE', url)
+})
+
 test('uploading the wrong or an unfinished month is refused', async () => {
   const wrong = await call('POST', '/api/statements/preview', { accountId: lewis.id, month, csvContent: n26([['01', 'A', '', '-1.00']], '2020-01') }, 400)
   assert.match(wrong.error, /no transactions in .* The file is for January 2020/)

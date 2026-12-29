@@ -15,33 +15,13 @@ function formatLongDate(isoDate) {
   }).format(new Date(Date.UTC(y, m - 1, d)))
 }
 
-function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, onUpdated }) {
+function TransactionModal({ transaction, rule, accountName, onClose, onDeleted }) {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [savingRefund, setSavingRefund] = useState(false)
   const [error, setError] = useState(null)
 
   const isIncoming = transaction.direction === 'in'
   const isTransfer = isNeutralKind(transaction.categoryKind)
-
-  async function handleToggleRefund() {
-    setSavingRefund(true)
-    setError(null)
-    try {
-      const response = await fetch(`http://localhost:3000/api/transactions/${transaction.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isRefund: !transaction.isRefund })
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || 'Failed to update refund')
-      onUpdated(transaction.id, data)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setSavingRefund(false)
-    }
-  }
 
   async function handleDelete() {
     setDeleting(true)
@@ -64,6 +44,8 @@ function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, 
   let ruleText = 'Manually categorized'
   if (transaction.isManual) {
     ruleText = 'Added by hand — kept if the statement is re-uploaded'
+  } else if (transaction.matchedBy === 'own-account') {
+    ruleText = 'Between your own accounts'
   } else if (transaction.ruleId) {
     ruleText = 'Matched by a rule'
     if (rule?.substring) ruleText = `Rule: description contains “${rule.substring}”`
@@ -88,21 +70,15 @@ function TransactionModal({ transaction, rule, accountName, onClose, onDeleted, 
         </div>
 
         <p className={`txn-modal-amount ${isIncoming ? 'amount-in' : ''}`}>
-          {isIncoming ? (transaction.isRefund ? '−' : '+') : ''}
-          {formatMoney(transaction.amount)}
+          {formatMoney(isIncoming ? transaction.amount : -transaction.amount)}
         </p>
 
         {isIncoming && !isTransfer && (
-          <div className="refund-toggle">
-            <p>
-              {transaction.isRefund
-                ? 'Counted as a refund: it comes off this month’s spending, under its category.'
-                : 'Counted as incoming money. If it’s money back for something you bought, mark it as a refund to take it off spending.'}
-            </p>
-            <button className="btn-secondary" onClick={handleToggleRefund} disabled={savingRefund}>
-              {savingRefund ? 'Saving…' : transaction.isRefund ? 'Not a refund' : 'Mark as refund'}
-            </button>
-          </div>
+          <p className="txn-modal-note">
+            {transaction.isRefund
+              ? 'Counted as a refund: it comes off this month’s spending, under its category.'
+              : 'Counted as income. If it’s money back for something you bought, pick what it was for under “Refund for” in its category list.'}
+          </p>
         )}
 
         <dl className="txn-modal-details">

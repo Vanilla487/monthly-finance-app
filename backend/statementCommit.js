@@ -2,10 +2,17 @@ import db from './db.js'
 import { getCategoryById } from './categories.js'
 import { normalizeIban } from './iban.js'
 import { isRefundFor } from './moneyFlow.js'
+import { httpError } from './httpError.js'
 import { findStatementByAccountAndMonth, createStatement, deleteStatement } from './statements.js'
-import { createTransaction, deleteTransactionsByStatement, getTransactionsByStatement } from './transactions.js'
+import {
+  createTransaction,
+  deleteTransactionsByStatement,
+  getTransactionById,
+  getTransactionsByStatement,
+  updateTransactionCategoryAndRefund
+} from './transactions.js'
 
-export function commitStatement({ accountId, month, transactions }) {
+export function commitStatement({ accountId, month, transactions, fileName = null }) {
   const existing = findStatementByAccountAndMonth(accountId, month)
 
   const commit = db.transaction(() => {
@@ -19,7 +26,7 @@ export function commitStatement({ accountId, month, transactions }) {
       deleteStatement(existing.id)
     }
 
-    const statement = createStatement({ accountId, month })
+    const statement = createStatement({ accountId, month, fileName })
 
     for (const txn of transactions) {
       const direction = txn.direction === 'in' ? 'in' : 'out'
@@ -35,7 +42,8 @@ export function commitStatement({ accountId, month, transactions }) {
         categoryId: txn.categoryId ?? null,
         ruleId: txn.ruleId ?? null,
         counterpartyIban: normalizeIban(txn.counterpartyIban),
-        spaceName: txn.spaceName ?? null
+        spaceName: txn.spaceName ?? null,
+        matchedBy: txn.ruleId ? 'rule' : txn.matchedBy === 'own-account' ? 'own-account' : null
       })
     }
 
@@ -59,4 +67,19 @@ export function commitStatement({ accountId, month, transactions }) {
 
   const statement = commit()
   return { statement, replaced: !!existing }
+}
+
+// Saves the categories picked in the statement view together: all of them or none.
+// changes: [{ id, categoryId, ruleId? }]
+export function saveStatementCategories(statementId, changes) {
+  const ids = new Set(getTransactionsByStatement(statementId).map((t) => t.id))
+  db.transaction(() => {
+    for (const { id, categoryId, ruleId = null } of changes) {
+      if (!ids.has(id)) throw httpError(400, `Transaction ${id} isn’t part of this statement`)
+      const category = categoryId ? getCategoryById(categoryId) : null
+      if (categoryId && !category) throw httpError(400, `No category found with id: ${categoryId}`)
+      const { direction } = getTransactionById(id)
+      updateTransactionCategoryAndRefund(id, category?.id ?? null, isRefundFor(direction, category?.kind), category ? ruleId : null)
+    }
+  })()
 }

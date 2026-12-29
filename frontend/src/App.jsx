@@ -32,6 +32,7 @@ function App() {
   // Kept here (not in StatementDetail) so a search like "uber" stays applied
   // when going back and opening another month's statement.
   const [statementSearch, setStatementSearch] = useState('')
+  const [hasUnsaved, setHasUnsaved] = useState(false) // category picks in the statement view
 
   const reload = useCallback(async () => {
     try {
@@ -56,13 +57,20 @@ function App() {
     ) : null
   }
 
-  async function goHome() {
-    if (screen.name === 'review' && !window.confirm('Leave without saving this statement?')) return
+  function confirmLeave() {
+    const unsaved = screen.name === 'review' || (screen.name === 'detail' && hasUnsaved)
+    return !unsaved || window.confirm('Leave without saving this statement?')
+  }
+
+  // force: the screen itself already asked, or there's nothing to keep
+  async function goHome({ force = false } = {}) {
+    if (!force && !confirmLeave()) return
     await reload()
     setScreen({ name: 'home' })
   }
 
   function openUpload(month, accountId = null) {
+    if (!confirmLeave()) return
     setUploadAccountId(accountId)
     setScreen({ name: 'upload', month })
   }
@@ -89,7 +97,7 @@ function App() {
 
   return (
     <div className="app">
-      <NavBar members={data.members} onHome={goHome} onOpenSettings={setDialog} />
+      <NavBar members={data.members} onHome={() => goHome()} onOpenSettings={setDialog} />
 
       <main>
         {screen.name === 'home' && !data.setup.completed && (
@@ -111,7 +119,7 @@ function App() {
             selectedAccountId={uploadAccountId}
             onSelectAccount={setUploadAccountId}
             onPreview={(upload) => setScreen({ name: 'review', month: screen.month, upload })}
-            onBack={goHome}
+            onBack={() => goHome()}
           />
         )}
         {screen.name === 'review' && (
@@ -126,6 +134,7 @@ function App() {
             statementId={screen.statementId}
             onBack={goHome}
             onReupload={openUpload}
+            onUnsavedChange={setHasUnsaved}
             searchTerm={statementSearch}
             onSearchChange={setStatementSearch}
           />

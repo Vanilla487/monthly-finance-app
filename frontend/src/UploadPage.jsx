@@ -147,7 +147,7 @@ function UploadPage({ monthData, months, onSelectMonth, selectedAccountId, onSel
         <UploadPanel key={selectedAccountId} slot={slot} loading={loading} onFile={handleFile} />
       </div>
       <footer className="page-footer">
-        <button className="btn-primary" onClick={onBack} disabled={uploaded === 0}>Done</button>
+        <button className="btn-primary" onClick={onBack} disabled={uploaded === 0}>Submit</button>
       </footer>
     </div>
   )
