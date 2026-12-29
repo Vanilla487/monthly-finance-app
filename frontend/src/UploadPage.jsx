@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import Icon from './Icon'
 import BankLogo from './BankLogo'
 import { api, showError } from './api'
-import { monthParts } from './format'
+import { monthParts, parseAmount, formatShortDate } from './format'
 
 // Bank exports are either UTF-8 or Windows-1252 (e.g. some apoBank exports).
 // file.text() always assumes UTF-8 and would mangle umlauts in the latter.
@@ -12,6 +12,20 @@ async function readCsvText(file) {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
     return new TextDecoder('windows-1252').decode(bytes)
+  }
+}
+
+// For files in another currency when the exchange rate can't be fetched. A browser pop-up
+// for now, like showError. Returns the rate, or null when cancelled.
+function askForRate({ currency, date }) {
+  const question = `Monthly couldn’t get the exchange rate. How many euros was 1 ${currency} worth on ${formatShortDate(date)}?`
+  let message = question
+  for (;;) {
+    const text = window.prompt(message)
+    if (text === null) return null
+    const rate = parseAmount(text)
+    if (rate > 0) return rate
+    message = `That isn’t a number above zero. ${question}`
   }
 }
 
@@ -97,10 +111,17 @@ function UploadPage({ monthData, months, onSelectMonth, selectedAccountId, onSel
     setLoading(true)
     try {
       const csvContent = await readCsvText(file)
-      const preview = await api('/statements/preview', {
-        method: 'POST',
-        body: { accountId: slot.accountId, month, csvContent }
-      })
+      const read = (exchangeRate) =>
+        api('/statements/preview', { method: 'POST', body: { accountId: slot.accountId, month, csvContent, exchangeRate } })
+      let preview
+      try {
+        preview = await read()
+      } catch (err) {
+        if (!err.needsRate) throw err
+        const rate = askForRate(err.needsRate)
+        if (rate === null) return setLoading(false)
+        preview = await read(rate)
+      }
       onPreview({ preview, slot, fileName: file.name })
     } catch (err) {
       showError(err)

@@ -5,7 +5,7 @@ import { parse as parseCsv } from 'csv-parse/sync'
 //   24 Dec 2026,POS,"1234 23DEC26 CD , BOOKSHOP , EDINBURGH GB",-12.50,87.50,SMITH J,000000-12345678
 //
 // Quirks seen in a real export:
-// - Newest row first. Rows are returned oldest first, so the last one has the closing balance
+// - Newest row first. Rows are returned oldest first, like the other banks
 // - Card payments start with the card's last four digits and the purchase date, then the
 //   merchant and place, separated by " , "
 // - "Date" is when the bank booked it, which can be days after the purchase. It's the date
@@ -74,7 +74,7 @@ export function parse(fileContent) {
     throw new Error('The amounts in this RBS file don’t add up to its balances. Download it again and retry.')
   }
 
-  return oldestFirst.map(({ record, date, value, balance }) => {
+  return oldestFirst.map(({ record, date, value }) => {
     const rawDescription = record['Description'] || record['Type']
     return {
       date,
@@ -82,7 +82,6 @@ export function parse(fileContent) {
       displayName: shortName(rawDescription) || rawDescription,
       amount: Math.abs(value) / 100,
       isOutflow: value < 0,
-      balance: balance / 100,
       accountNumber: record['Account Number'].split('-').at(-1).trim()
     }
   })

@@ -1,7 +1,7 @@
 const BASE_URL = 'http://localhost:3000/api'
 
 // Calls the backend and returns the JSON reply. Throws an Error with a readable
-// message (and .status) when something goes wrong.
+// message (and .status, .needsRate) when something goes wrong.
 export async function api(path, { method = 'GET', body } = {}) {
   let response
   try {
@@ -18,6 +18,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (!response.ok) {
     const error = new Error(data.error || 'Something went wrong')
     error.status = response.status
+    error.needsRate = data.needsRate
     throw error
   }
   return data

@@ -4,26 +4,15 @@ const number = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximu
 const whole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
 const plain = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 })
 
-const SYMBOLS = { EUR: '€', GBP: '£' }
-
-export function currencySymbol(currency = 'EUR') {
-  return SYMBOLS[currency] ?? `${currency} `
-}
-
-// 3420.23 -> "€3,420.23", -5 -> "−€5.00", (5, 'GBP') -> "£5.00"
-export function formatMoney(amount, currency) {
+// 3420.23 -> "€3,420.23", -5 -> "−€5.00"
+export function formatMoney(amount) {
   const rounded = Math.round(amount * 100) / 100
-  return `${rounded < 0 ? '−' : ''}${currencySymbol(currency)}${number.format(Math.abs(rounded))}`
+  return `${rounded < 0 ? '−' : ''}€${number.format(Math.abs(rounded))}`
 }
 
 // 128.4 -> "€128", for chart labels
-export function formatWholeMoney(amount, currency) {
-  return `${currencySymbol(currency)}${whole.format(amount)}`
-}
-
-// 1.19712 -> "€1.1971"
-export function formatRate(rate) {
-  return `€${rate.toFixed(4)}`
+export function formatWholeMoney(amount) {
+  return `€${whole.format(amount)}`
 }
 
 // countLabel(1, "transaction") -> "1 transaction", countLabel(2, "entry", "entries") -> "2 entries"
@@ -58,7 +47,7 @@ export function joinNames(names) {
 // A lone separator followed by exactly three digits marks thousands ("20,000" is
 // twenty thousand, not twenty). Returns NaN when it isn't a number.
 export function parseAmount(text) {
-  const cleaned = text.trim().replace(/[\s€£]/g, '')
+  const cleaned = text.trim().replace(/[\s€]/g, '')
   if (!/^-?\d[\d.,]*$/.test(cleaned)) return NaN
   const lastDot = cleaned.lastIndexOf('.')
   const lastComma = cleaned.lastIndexOf(',')

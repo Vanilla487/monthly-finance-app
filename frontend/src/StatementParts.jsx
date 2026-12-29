@@ -131,7 +131,7 @@ function sourceLabel(row) {
 }
 
 // onOpen makes the description a button that shows the transaction's details
-export function StatementRow({ row, currency, categories, showSource = false, allowEmpty, onCategory, onRuleSaved, onOpen }) {
+export function StatementRow({ row, categories, showSource = false, allowEmpty, onCategory, onRuleSaved, onOpen }) {
   const [ruleOpen, setRuleOpen] = useState(false)
   const transfer = categories.find((c) => c.kind === 'transfer')
   const missedTransfer = row.ownAccountName && row.categoryKind !== 'transfer' && transfer
@@ -155,7 +155,7 @@ export function StatementRow({ row, currency, categories, showSource = false, al
             </small>
           )}
         </span>
-        <span className={`review-amount ${isIn ? 'amount-in' : ''}`}>{formatMoney(isIn ? row.amount : -row.amount, currency)}</span>
+        <span className={`review-amount ${isIn ? 'amount-in' : ''}`}>{formatMoney(isIn ? row.amount : -row.amount)}</span>
         <span className="review-category">
           <CategorySelect row={row} categories={categories} allowEmpty={allowEmpty} onChange={(category) => { setRuleOpen(false); onCategory(category) }} />
           {onRuleSaved && row.categoryId && (
@@ -175,7 +175,7 @@ export function StatementRow({ row, currency, categories, showSource = false, al
 
 // "Matched by your rules" and "Needs a category". Each row has a `key` and `wasMatched`,
 // the section it started in, so nothing jumps away while you work.
-export function ReviewSections({ rows, currency, setRows, categories }) {
+export function ReviewSections({ rows, setRows, categories }) {
   const [matchedOpen, setMatchedOpen] = useState(false)
   const [needsOpen, setNeedsOpen] = useState(true)
 
@@ -198,7 +198,7 @@ export function ReviewSections({ rows, currency, setRows, categories }) {
           onToggle={() => setMatchedOpen(!matchedOpen)}
           showSource
         >
-          {matched.map((r) => <StatementRow key={r.key} row={r} currency={currency} categories={categories} showSource onCategory={setCategory(r.key)} />)}
+          {matched.map((r) => <StatementRow key={r.key} row={r} categories={categories} showSource onCategory={setCategory(r.key)} />)}
         </StatementSection>
       )}
       {needs.length > 0 && (
@@ -210,7 +210,7 @@ export function ReviewSections({ rows, currency, setRows, categories }) {
           open={needsOpen}
           onToggle={() => setNeedsOpen(!needsOpen)}
         >
-          {needs.map((r) => <StatementRow key={r.key} row={r} currency={currency} categories={categories} onCategory={setCategory(r.key)} onRuleSaved={applyRule(r.key)} />)}
+          {needs.map((r) => <StatementRow key={r.key} row={r} categories={categories} onCategory={setCategory(r.key)} onRuleSaved={applyRule(r.key)} />)}
         </StatementSection>
       )}
     </>

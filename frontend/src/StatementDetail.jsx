@@ -68,12 +68,6 @@ function StatementDetail({ statementId, onBack, onReupload, onUnsavedChange, sea
     show(await api(`/statements/${statementId}/categories`, { method: 'PATCH', body: { changes: list } }))
   }
 
-  // Leaves the rows alone, so unsaved category picks stay
-  async function refreshStatement() {
-    const { statement: next } = await api(`/statements/${statementId}`)
-    setDetail((prev) => ({ ...prev, statement: next }))
-  }
-
   async function saveStatement() {
     setSaving(true)
     try {
@@ -111,7 +105,7 @@ function StatementDetail({ statementId, onBack, onReupload, onUnsavedChange, sea
 
   const income = rows.filter((r) => r.direction === 'in')
   const outgoing = rows.filter((r) => r.direction !== 'in')
-  const listProps = { currency: statement.currency, weeks, categories, onCategory: changeCategory, onOpenRow: (row) => setOpenId(row.id) }
+  const listProps = { weeks, categories, onCategory: changeCategory, onOpenRow: (row) => setOpenId(row.id) }
   const openRow = rows.find((r) => r.id === openId)
 
   return (
@@ -128,11 +122,11 @@ function StatementDetail({ statementId, onBack, onReupload, onUnsavedChange, sea
       </div>
 
       <StatementFileCard bankType={statement.bankType} accountName={statement.customName} ownerName={statement.ownerName} fileName={statement.fileName} count={rows.length} />
-      <StatementSummary statement={statement} transactions={rows} onRateSaved={refreshStatement} />
+      <StatementSummary month={statement.month} transactions={rows} />
 
       {needsCategory ? (
         <>
-          <ReviewSections rows={rows} currency={statement.currency} setRows={setRows} categories={categories} />
+          <ReviewSections rows={rows} setRows={setRows} categories={categories} />
           <footer className="page-footer">
             <button className="btn-ghost" onClick={() => onBack({ force: true })} disabled={saving}>Cancel</button>
             <button className="btn-primary" onClick={saveStatement} disabled={saving || !hasUnsaved}>{saving ? 'Saving…' : 'Save statement'}</button>
@@ -149,7 +143,6 @@ function StatementDetail({ statementId, onBack, onReupload, onUnsavedChange, sea
         <AddTransactionModal
           statementId={statement.id}
           month={statement.month}
-          currency={statement.currency}
           categories={categories}
           onClose={() => setAdding(false)}
           onAdded={() => { setAdding(false); reload() }}
@@ -158,7 +151,6 @@ function StatementDetail({ statementId, onBack, onReupload, onUnsavedChange, sea
       {openRow && (
         <TransactionModal
           transaction={openRow}
-          currency={statement.currency}
           rule={rules.find((r) => r.id === openRow.ruleId)}
           accountName={statement.customName}
           onClose={() => setOpenId(null)}
