@@ -3,6 +3,8 @@ import { commitStatement, saveStatementCategories } from '../statementCommit.js'
 import { findStatementByAccountAndMonth, getAllStatements } from '../statements.js'
 import { buildStatementDetail } from '../statementDetail.js'
 import { deleteStatementCascade } from '../statementDelete.js'
+import { getAccountById } from '../accounts.js'
+import { getRate, monthEnd } from '../exchangeRates.js'
 import { sendError } from '../httpError.js'
 
 export default async function statementsRoutes(fastify) {
@@ -25,7 +27,7 @@ export default async function statementsRoutes(fastify) {
   })
 
   fastify.post('/api/statements', async (request, reply) => {
-    const { accountId, month, transactions, fileName, confirmReplace } = request.body
+    const { accountId, month, transactions, fileName, closingBalance, confirmReplace } = request.body
 
     if (!accountId || !month || !Array.isArray(transactions)) {
       return reply.code(400).send({
@@ -41,7 +43,9 @@ export default async function statementsRoutes(fastify) {
       })
     }
 
-    const result = commitStatement({ accountId, month, transactions, fileName })
+    const result = commitStatement({ accountId, month, transactions, fileName, closingBalance })
+    // Keeps the month-end rate from now on. Without one the statement is saved all the same
+    await getRate(getAccountById(accountId).currency, monthEnd(month))
     return reply.code(201).send(result)
   })
 
@@ -51,7 +55,7 @@ export default async function statementsRoutes(fastify) {
 
   fastify.get('/api/statements/:id', async (request, reply) => {
     try {
-      return buildStatementDetail(request.params.id)
+      return await buildStatementDetail(request.params.id)
     } catch (err) {
       const statusCode = err.statusCode ?? 400
       return reply.code(statusCode).send({ error: err.message })
@@ -66,7 +70,7 @@ export default async function statementsRoutes(fastify) {
     }
     try {
       saveStatementCategories(id, changes)
-      return buildStatementDetail(id)
+      return await buildStatementDetail(id)
     } catch (err) {
       return sendError(reply, err)
     }

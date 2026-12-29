@@ -18,7 +18,7 @@ function StatementReview({ upload, onBack, onSaved }) {
     try {
       await api('/statements', {
         method: 'POST',
-        body: { accountId: preview.accountId, month: preview.month, fileName, transactions: rows, confirmReplace }
+        body: { accountId: preview.accountId, month: preview.month, fileName, closingBalance: preview.closingBalance, transactions: rows, confirmReplace }
       })
       onSaved()
     } catch (err) {
@@ -41,7 +41,7 @@ function StatementReview({ upload, onBack, onSaved }) {
         <p>Check how Monthly categorised the transactions from this statement.</p>
       </section>
       <StatementFileCard bankType={slot.bankType} accountName={slot.accountName} ownerName={slot.ownerName} fileName={fileName} count={rows.length} />
-      <ReviewSections rows={rows} setRows={setRows} categories={categories} />
+      <ReviewSections rows={rows} currency={preview.currency} setRows={setRows} categories={categories} />
 
       <footer className="page-footer">
         <button className="btn-ghost" onClick={onBack} disabled={saving}>Cancel</button>

@@ -1,5 +1,6 @@
 import { getAllStatements } from './statements.js'
 import { getAllAccounts } from './accounts.js'
+import { BASE_CURRENCY, getSavedRate, monthEnd } from './exchangeRates.js'
 import { isValidBankType } from './bankRegistry.js'
 import { previousMonth, shiftMonth } from './months.js'
 
@@ -12,11 +13,12 @@ const newestFirst = (months) => [...new Set(months)].sort().reverse()
 
 // For the home screen: one entry per month with data, plus the latest finished month
 // even when it's empty. Newest first. Each lists its accounts, uploaded or not.
-export function buildMonthOverview(today = new Date()) {
+// latestRates: today's exchange rates, see getLatestRates
+export function buildMonthOverview(today = new Date(), latestRates = {}) {
   const accounts = getAllAccounts()
   const statements = getAllStatements()
   return newestFirst([previousMonth(today), ...statements.map((s) => s.month)]).map((month) =>
-    monthEntry(month, accounts, statements, (account, inMonth) => isMissing(account, month, inMonth))
+    monthEntry(month, accounts, statements, (account, inMonth) => isMissing(account, month, inMonth), latestRates)
   )
 }
 
@@ -32,7 +34,7 @@ export function buildUploadMonths(today = new Date()) {
   )
 }
 
-function monthEntry(month, accounts, statements, includeWithoutStatement) {
+function monthEntry(month, accounts, statements, includeWithoutStatement, latestRates = {}) {
   const inMonth = statements.filter((s) => s.month === month)
   const slots = accounts
     .map((account) => ({ account, statement: inMonth.find((s) => s.account_id === account.id) }))
@@ -43,7 +45,10 @@ function monthEntry(month, accounts, statements, includeWithoutStatement) {
       ownerName: account.owner_name,
       bankType: account.bank_type,
       statementId: statement?.id ?? null,
+      currency: account.currency,
       net: statement?.net ?? 0,
+      closingBalance: statement?.closing_balance ?? null,
+      balanceInEuros: balanceInEuros(statement, statements, latestRates),
       uncategorizedCount: statement?.uncategorized_count ?? 0,
       categoryBreakdown: statement?.categoryBreakdown ?? []
     }))
@@ -54,6 +59,15 @@ function monthEntry(month, accounts, statements, includeWithoutStatement) {
     total: slots.length,
     accounts: slots
   }
+}
+
+// For accounts in another currency. The newest balance is what the account is worth now,
+// so it follows today's rate; older ones keep the rate from the end of their month.
+function balanceInEuros(statement, statements, latestRates) {
+  if (!statement || statement.closing_balance === null || statement.currency === BASE_CURRENCY) return null
+  const isLatest = !statements.some((s) => s.account_id === statement.account_id && s.month > statement.month)
+  const rate = isLatest ? latestRates[statement.currency] : getSavedRate(statement.currency, monthEnd(statement.month))
+  return rate ? statement.closing_balance * rate.rate : null
 }
 
 // An account added later isn't "missing" from months that were uploaded before it

@@ -168,7 +168,7 @@ test('re-uploading asks first, and accounts with statements can’t be deleted',
 
 test('starting savings can be set and corrected; setup can be completed', async () => {
   assert.equal((await call('GET', '/api/savings/start')).start, null)
-  assert.deepEqual((await call('POST', '/api/savings/start', { amount: 20000 })).start, { month, amount: 20000 })
+  assert.deepEqual((await call('POST', '/api/savings/start', { amount: 20000 })).start, { month, amount: 20000, parts: null })
   assert.equal((await call('POST', '/api/savings/start', { amount: 21000.505 })).start.amount, 21000.51)
   await call('POST', '/api/savings/start', { amount: 'lots' }, 400)
   assert.equal((await call('GET', '/api/setup')).completed, false)

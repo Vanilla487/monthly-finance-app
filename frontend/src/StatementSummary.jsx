@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ExchangeRate from './ExchangeRate'
 import { formatMoney, formatWholeMoney, monthParts } from './format'
 
 const SIZE = 200
@@ -23,13 +24,28 @@ function spendingByCategory(transactions) {
   return [...byCategory.values()].sort((a, b) => b.total - a.total)
 }
 
-function Donut({ slices, total, hovered, onHover }) {
+// For accounts in another currency: what's in it, also in euros
+function Balance({ statement, onRateSaved }) {
+  const { currency, closingBalance, balanceRate, balanceDay } = statement
+  if (currency === 'EUR' || closingBalance === null) return null
+  return (
+    <div className="summary-balance">
+      <span>
+        Balance <strong>{formatMoney(closingBalance, currency)}</strong>
+        {balanceRate && <> · {formatMoney(closingBalance * balanceRate.rate)}</>}
+      </span>
+      <ExchangeRate currency={currency} rate={balanceRate} date={balanceDay} onSaved={onRateSaved} />
+    </div>
+  )
+}
+
+function Donut({ currency, slices, total, hovered, onHover }) {
   // Where each slice starts: the sum of the shares before it
   const starts = slices.map((_, i) => slices.slice(0, i).reduce((sum, s) => sum + s.share, 0))
-  const value = formatMoney(hovered ? hovered.total : total)
+  const value = formatMoney(hovered ? hovered.total : total, currency)
   return (
     <div className="summary-donut">
-      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Total spend ${formatMoney(total)}`}>
+      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Total spend ${formatMoney(total, currency)}`}>
         {slices.length === 0 && <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="var(--track)" strokeWidth={RING} />}
         {slices.map((s, i) => (
           <circle
@@ -57,7 +73,8 @@ function Donut({ slices, total, hovered, onHover }) {
   )
 }
 
-function StatementSummary({ month, transactions }) {
+function StatementSummary({ statement, transactions, onRateSaved }) {
+  const { month, currency } = statement
   const [hoveredKey, setHoveredKey] = useState(null)
   const { name, year } = monthParts(month)
 
@@ -88,11 +105,12 @@ function StatementSummary({ month, transactions }) {
       </header>
       <div className="summary-body">
         <div className="summary-left">
-          <p className="summary-net">{formatMoney(income - outgoing)}</p>
+          <p className="summary-net">{formatMoney(income - outgoing, currency)}</p>
           <dl className="summary-flow">
-            <div><dt>Income</dt><dd className="amount-in">{formatMoney(income)}</dd></div>
-            <div><dt>Outgoing</dt><dd className="amount-negative">{formatMoney(outgoing)}</dd></div>
+            <div><dt>Income</dt><dd className="amount-in">{formatMoney(income, currency)}</dd></div>
+            <div><dt>Outgoing</dt><dd className="amount-negative">{formatMoney(outgoing, currency)}</dd></div>
           </dl>
+          <Balance statement={statement} onRateSaved={onRateSaved} />
           <ul className="summary-bars">
             {slices.map((s) => (
               <li key={s.key} {...rowProps(s)}>
@@ -101,13 +119,13 @@ function StatementSummary({ month, transactions }) {
                   {/* Square root, as on Home, so small categories stay visible */}
                   <span className="card-bar-fill" style={{ width: `${Math.sqrt(s.share) * 100}%`, background: `var(--cat-${s.color})` }} />
                 </span>
-                <span>{formatWholeMoney(s.total)}</span>
+                <span>{formatWholeMoney(s.total, currency)}</span>
               </li>
             ))}
           </ul>
         </div>
         <div className="summary-right">
-          <Donut slices={slices} total={totalSpend} hovered={hovered} onHover={setHoveredKey} />
+          <Donut currency={currency} slices={slices} total={totalSpend} hovered={hovered} onHover={setHoveredKey} />
           <ul className="summary-legend">
             {slices.map((s) => (
               <li key={s.key} {...rowProps(s)} title={s.name}>

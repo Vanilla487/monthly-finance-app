@@ -17,6 +17,8 @@ function AccountForm({ account, members, bankTypes, onBack, onClose, onSaved }) 
   const [saving, setSaving] = useState(false)
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
+  const isBritish = bankTypes.find((b) => b.bankType === form.bankType)?.currency === 'GBP'
+
   async function save() {
     setSaving(true)
     try {
@@ -54,8 +56,10 @@ function AccountForm({ account, members, bankTypes, onBack, onClose, onSaved }) 
           label="IBAN"
           value={form.iban}
           onChange={set('iban')}
-          placeholder="DE00 0000 0000 0000 0000 00"
-          helper="Lets Monthly recognise transfers between your accounts."
+          placeholder={isBritish ? 'GB00 RBOS 0000 0000 0000 00' : 'DE00 0000 0000 0000 0000 00'}
+          helper={isBritish
+            ? 'Lets Monthly check that a file is from this account, and recognise transfers between your accounts.'
+            : 'Lets Monthly recognise transfers between your accounts.'}
         />
       </div>
     </Dialog>

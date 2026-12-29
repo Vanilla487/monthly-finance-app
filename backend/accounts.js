@@ -1,5 +1,5 @@
 import db from './db.js'
-import { isValidBankType } from './bankRegistry.js'
+import { isValidBankType, getBankCurrency } from './bankRegistry.js'
 import { getMemberById } from './members.js'
 import { normalizeIban, isValidIban } from './iban.js'
 import { httpError } from './httpError.js'
@@ -28,7 +28,7 @@ function validate({ bankType, customName, iban, memberId, currency }, currentId 
     throw httpError(400, `No person found with id: ${memberId}`)
   }
 
-  return { bankType, name, iban: cleanIban, memberId: memberId ?? null, currency: currency || 'EUR' }
+  return { bankType, name, iban: cleanIban, memberId: memberId ?? null, currency: currency || getBankCurrency(bankType) }
 }
 
 export function createAccount(input) {
@@ -55,7 +55,8 @@ export function updateAccount(id, changes) {
       customName: pick('customName', existing.custom_name),
       iban: pick('iban', existing.iban),
       memberId: pick('memberId', existing.member_id),
-      currency: pick('currency', existing.currency)
+      // Another bank can mean another currency
+      currency: changes.currency ?? (bankType === existing.bank_type ? existing.currency : getBankCurrency(bankType))
     },
     existing.id
   )

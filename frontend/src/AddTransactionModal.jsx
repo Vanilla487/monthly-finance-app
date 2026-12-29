@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Modal from './Modal'
-import { parseAmount } from './format'
+import { parseAmount, currencySymbol } from './format'
 import { categoryGroups } from './categoryGroups'
 
 // Last day of a "YYYY-MM" month, as "YYYY-MM-DD"
@@ -10,7 +10,7 @@ function lastDayOf(month) {
   return `${month}-${String(day).padStart(2, '0')}`
 }
 
-function AddTransactionModal({ statementId, month, categories, onClose, onAdded }) {
+function AddTransactionModal({ statementId, month, currency, categories, onClose, onAdded }) {
   const [direction, setDirection] = useState('out')
   const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
@@ -77,7 +77,7 @@ function AddTransactionModal({ statementId, month, categories, onClose, onAdded 
 
         <div className="add-txn-row">
           <label>
-            Amount (€)
+            Amount ({currencySymbol(currency)})
             <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
           </label>
           <label>

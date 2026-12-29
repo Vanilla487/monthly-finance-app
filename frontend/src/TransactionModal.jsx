@@ -15,7 +15,7 @@ function formatLongDate(isoDate) {
   }).format(new Date(Date.UTC(y, m - 1, d)))
 }
 
-function TransactionModal({ transaction, rule, accountName, onClose, onDeleted }) {
+function TransactionModal({ transaction, currency, rule, accountName, onClose, onDeleted }) {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState(null)
@@ -70,7 +70,7 @@ function TransactionModal({ transaction, rule, accountName, onClose, onDeleted }
         </div>
 
         <p className={`txn-modal-amount ${isIncoming ? 'amount-in' : ''}`}>
-          {formatMoney(isIncoming ? transaction.amount : -transaction.amount)}
+          {formatMoney(isIncoming ? transaction.amount : -transaction.amount, currency)}
         </p>
 
         {isIncoming && !isTransfer && (
