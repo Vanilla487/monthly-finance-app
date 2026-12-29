@@ -4,13 +4,11 @@
  *   parse(fileContent: string) => Array<{
  *     date: string,            // ISO format, e.g. "2026-06-01"
  *     rawDescription: string,  // untouched, exactly as it appeared in the CSV
- *     amount: number,          // always positive (unsigned)
+ *     amount: number,          // always positive (unsigned), in the bank's currency
  *     isOutflow: boolean,      // true = money leaving the account (expense)
  *     displayName?: string,    // optional: a readable part of rawDescription, for banks that
  *                               // wrap the name in card numbers and dates. Must appear in it
  *                               // word for word, because it's suggested as rule text
- *     balance?: number,        // optional: the account's balance after this row. Rows must
- *                               // then be oldest first
  *     accountNumber?: string,  // optional: the account this file belongs to; has to be the end
  *                               // of its IBAN
  *     isInternalTransfer?: boolean, // optional: money moved between the user's own

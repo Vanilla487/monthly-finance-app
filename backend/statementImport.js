@@ -5,6 +5,7 @@ import { findMatchingRule, getAllRules } from './rules.js'
 import { getBuiltinCategory } from './categories.js'
 import { previousMonth, monthLabel } from './months.js'
 import { isRefundFor } from './moneyFlow.js'
+import { BASE_CURRENCY, getRate, isValidRate, monthEnd } from './exchangeRates.js'
 import { httpError } from './httpError.js'
 
 function mostCommonMonth(transactions) {
@@ -27,7 +28,26 @@ function checkAccountNumber(account, parsed) {
   )
 }
 
-export function buildStatementPreview({ accountId, month, csvContent }) {
+// Files in another currency become euros here, all at the rate of the month's last day.
+// Nothing after this point knows about other currencies.
+async function toEuros(transactions, currency, month, typedRate) {
+  if (currency === BASE_CURRENCY) return { transactions, converted: null }
+  const date = monthEnd(month)
+  if (typedRate !== undefined && !isValidRate(typedRate)) throw httpError(400, 'Enter an exchange rate above zero')
+  const rate = typedRate ?? (await getRate(currency, date))
+  if (rate === null) {
+    // The page then asks the user for it and sends the file again
+    const err = httpError(422, `Couldn’t get the ${currency} exchange rate for ${date}`)
+    err.needsRate = { currency, date }
+    throw err
+  }
+  return {
+    transactions: transactions.map((t) => ({ ...t, amount: Math.round(t.amount * rate * 100) / 100 })),
+    converted: { currency, rate, date }
+  }
+}
+
+export async function buildStatementPreview({ accountId, month, csvContent, exchangeRate }) {
   const account = getAccountById(accountId)
   if (!account) throw httpError(404, `No account found with id: ${accountId}`)
 
@@ -46,10 +66,11 @@ export function buildStatementPreview({ accountId, month, csvContent }) {
     throw httpError(400, `This file has no transactions in ${monthLabel(effectiveMonth)}.${found}`)
   }
 
+  const { transactions: inEuros, converted } = await toEuros(inMonth, account.currency, effectiveMonth, exchangeRate)
   const rules = getAllRules()
   const transfer = getBuiltinCategory('transfer')
 
-  const transactions = inMonth.map((txn) => {
+  const transactions = inEuros.map((txn) => {
     const direction = txn.isOutflow ? 'out' : 'in'
     const counterpartyIban = txn.counterpartyIban ?? null
     const ownAccount = getAccountByIban(counterpartyIban)
@@ -84,5 +105,5 @@ export function buildStatementPreview({ accountId, month, csvContent }) {
     }
   })
 
-  return { accountId: account.id, month: effectiveMonth, currency: account.currency, closingBalance: inMonth.at(-1).balance ?? null, transactions }
+  return { accountId: account.id, month: effectiveMonth, converted, transactions }
 }

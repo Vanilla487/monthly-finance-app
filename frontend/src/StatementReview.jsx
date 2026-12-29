@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import Icon from './Icon'
 import { api, showError } from './api'
+import { formatShortDate } from './format'
 import { StatementFileCard, ReviewSections } from './StatementParts'
 
 function StatementReview({ upload, onBack, onSaved }) {
@@ -18,7 +19,7 @@ function StatementReview({ upload, onBack, onSaved }) {
     try {
       await api('/statements', {
         method: 'POST',
-        body: { accountId: preview.accountId, month: preview.month, fileName, closingBalance: preview.closingBalance, transactions: rows, confirmReplace }
+        body: { accountId: preview.accountId, month: preview.month, fileName, transactions: rows, confirmReplace }
       })
       onSaved()
     } catch (err) {
@@ -39,9 +40,14 @@ function StatementReview({ upload, onBack, onSaved }) {
       <section className="card review-intro">
         <h2>Statement review</h2>
         <p>Check how Monthly categorised the transactions from this statement.</p>
+        {preview.converted && (
+          <p className="caption">
+            Converted to euros: 1 {preview.converted.currency} = €{preview.converted.rate.toFixed(4)} ({formatShortDate(preview.converted.date)})
+          </p>
+        )}
       </section>
       <StatementFileCard bankType={slot.bankType} accountName={slot.accountName} ownerName={slot.ownerName} fileName={fileName} count={rows.length} />
-      <ReviewSections rows={rows} currency={preview.currency} setRows={setRows} categories={categories} />
+      <ReviewSections rows={rows} setRows={setRows} categories={categories} />
 
       <footer className="page-footer">
         <button className="btn-ghost" onClick={onBack} disabled={saving}>Cancel</button>

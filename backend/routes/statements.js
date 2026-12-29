@@ -3,13 +3,12 @@ import { commitStatement, saveStatementCategories } from '../statementCommit.js'
 import { findStatementByAccountAndMonth, getAllStatements } from '../statements.js'
 import { buildStatementDetail } from '../statementDetail.js'
 import { deleteStatementCascade } from '../statementDelete.js'
-import { getAccountById } from '../accounts.js'
-import { getRate, monthEnd } from '../exchangeRates.js'
 import { sendError } from '../httpError.js'
 
 export default async function statementsRoutes(fastify) {
   fastify.post('/api/statements/preview', async (request, reply) => {
-    const { accountId, month, csvContent } = request.body
+    // exchangeRate: only when the user had to type one, see needsRate
+    const { accountId, month, csvContent, exchangeRate } = request.body
 
     if (!accountId || !csvContent) {
       return reply.code(400).send({
@@ -18,16 +17,15 @@ export default async function statementsRoutes(fastify) {
     }
 
     try {
-      const preview = buildStatementPreview({ accountId, month, csvContent })
-      return preview
+      return await buildStatementPreview({ accountId, month, csvContent, exchangeRate })
     } catch (err) {
       const statusCode = err.statusCode ?? 400
-      return reply.code(statusCode).send({ error: err.message })
+      return reply.code(statusCode).send({ error: err.message, needsRate: err.needsRate })
     }
   })
 
   fastify.post('/api/statements', async (request, reply) => {
-    const { accountId, month, transactions, fileName, closingBalance, confirmReplace } = request.body
+    const { accountId, month, transactions, fileName, confirmReplace } = request.body
 
     if (!accountId || !month || !Array.isArray(transactions)) {
       return reply.code(400).send({
@@ -43,9 +41,7 @@ export default async function statementsRoutes(fastify) {
       })
     }
 
-    const result = commitStatement({ accountId, month, transactions, fileName, closingBalance })
-    // Keeps the month-end rate from now on. Without one the statement is saved all the same
-    await getRate(getAccountById(accountId).currency, monthEnd(month))
+    const result = commitStatement({ accountId, month, transactions, fileName })
     return reply.code(201).send(result)
   })
 
@@ -55,7 +51,7 @@ export default async function statementsRoutes(fastify) {
 
   fastify.get('/api/statements/:id', async (request, reply) => {
     try {
-      return await buildStatementDetail(request.params.id)
+      return buildStatementDetail(request.params.id)
     } catch (err) {
       const statusCode = err.statusCode ?? 400
       return reply.code(statusCode).send({ error: err.message })
@@ -70,7 +66,7 @@ export default async function statementsRoutes(fastify) {
     }
     try {
       saveStatementCategories(id, changes)
-      return await buildStatementDetail(id)
+      return buildStatementDetail(id)
     } catch (err) {
       return sendError(reply, err)
     }

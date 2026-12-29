@@ -1,11 +1,11 @@
 import db from './db.js'
 import { SPENDING_SQL, INCOME_SQL, COUNTS_AS_SPENDING_SQL, ACCOUNT_NET_SQL } from './moneyFlow.js'
 
-export function createStatement({ accountId, month, fileName = null, closingBalance = null }) {
+export function createStatement({ accountId, month, fileName = null }) {
   const stmt = db.prepare(
-    'INSERT INTO statements (account_id, month, file_name, closing_balance) VALUES (?, ?, ?, ?)'
+    'INSERT INTO statements (account_id, month, file_name) VALUES (?, ?, ?)'
   )
-  const result = stmt.run(accountId, month, fileName, Number.isFinite(closingBalance) ? closingBalance : null)
+  const result = stmt.run(accountId, month, fileName)
   return getStatementById(result.lastInsertRowid)
 }
 
@@ -20,7 +20,6 @@ export function getAllStatements() {
          statements.*,
          accounts.bank_type,
          accounts.custom_name,
-         accounts.currency,
          COALESCE(SUM(${SPENDING_SQL}), 0) AS total,
          COALESCE(SUM(${INCOME_SQL}), 0) AS total_in,
          COALESCE(SUM(${ACCOUNT_NET_SQL}), 0) AS net,
@@ -71,11 +70,6 @@ export function findStatementByAccountAndMonth(accountId, month) {
   return db
     .prepare('SELECT * FROM statements WHERE account_id = ? AND month = ?')
     .get(accountId, month)
-}
-
-// Whether the account has nothing newer
-export function isLatestStatement({ account_id: accountId, month }) {
-  return !db.prepare('SELECT 1 FROM statements WHERE account_id = ? AND month > ?').get(accountId, month)
 }
 
 export function deleteStatement(id) {

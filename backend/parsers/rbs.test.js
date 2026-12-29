@@ -8,7 +8,7 @@ import { isValidParsedTransaction } from './types.js'
 const sample = fs.readFileSync(new URL('./sample-rbs.csv', import.meta.url), 'utf-8')
 const [header, ...lines] = sample.trim().split('\n')
 
-test('reads every row, oldest first, with dates, signs and balances', () => {
+test('reads every row, oldest first, with dates and signs', () => {
   const rows = parse(sample)
   assert.equal(rows.length, 8)
   assert.ok(rows.every(isValidParsedTransaction))
@@ -18,12 +18,10 @@ test('reads every row, oldest first, with dates, signs and balances', () => {
     displayName: 'EXAMPLE AIR',
     amount: 86.4,
     isOutflow: true,
-    balance: 1113.6,
     accountNumber: '12345678'
   })
   const gift = rows.find((r) => !r.isOutflow)
   assert.deepEqual([gift.amount, gift.displayName], [1250, 'A PARENT'])
-  assert.equal(rows.at(-1).balance, 2196.71)
 })
 
 test('names lose the card number and date, and can be used as rule text', () => {

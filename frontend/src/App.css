@@ -562,13 +562,6 @@
   color: var(--warning);
 }
 
-.account-card-balance {
-  margin-top: calc(-1 * var(--space-3));
-  font-size: var(--text-xs);
-  line-height: 140%;
-  color: var(--ink-muted);
-}
-
 .account-card-amount {
   font-family: var(--heading);
   font-size: var(--text-2xl);
@@ -1060,53 +1053,6 @@ button.review-name:hover {
   font-size: var(--text-2xl);
   line-height: 120%;
   color: var(--ink);
-}
-
-.summary-balance {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin-bottom: var(--space-4);
-  font-size: var(--text-sm);
-  color: var(--ink-secondary);
-}
-
-.summary-balance strong {
-  color: var(--ink);
-}
-
-.exchange-rate {
-  font-size: var(--text-xs);
-  line-height: 140%;
-  color: var(--ink-muted);
-}
-
-.exchange-rate label,
-.field .exchange-rate label {
-  font: inherit;
-  color: inherit;
-}
-
-.exchange-rate input,
-.field .exchange-rate input {
-  width: 72px;
-  height: 28px;
-  margin: 0 var(--space-2) 0 2px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font: 400 var(--text-sm) var(--sans);
-  color: var(--ink);
-}
-
-.exchange-rate .link-button {
-  font-size: inherit;
-}
-
-.savings-total {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-secondary);
 }
 
 .summary-flow {
