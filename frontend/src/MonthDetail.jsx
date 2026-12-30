@@ -21,7 +21,7 @@ function MonthDetail({ month, onBack, onUpload, onUnsavedChange, searchTerm, onS
         <OptionsMenu items={[{ label: 'Upload statements', onSelect: () => onUpload(month) }]} />
       </div>
 
-      <StatementSummary month={month} transactions={rows} household note={uploaded < expected ? `${uploaded} of ${expected} statements` : null} />
+      <StatementSummary month={month} transactions={rows} averages={detail.averages} household warning={uploaded < expected ? `${uploaded} of ${expected} statements` : null} />
       <TransactionSections
         page={page}
         isIncome={(r) => r.direction === 'in' && !r.isRefund}

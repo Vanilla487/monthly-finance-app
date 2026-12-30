@@ -16,6 +16,7 @@ function StatementDetail({ statementId, onBack, onReupload, onUnsavedChange, sea
 
   if (!detail) return null
   const { statement } = detail
+  const missing = rows.filter((r) => !r.categoryId).length
 
   async function deleteStatement() {
     if (!window.confirm('Delete this statement and all its transactions? This can’t be undone.')) return
@@ -47,7 +48,7 @@ function StatementDetail({ statementId, onBack, onReupload, onUnsavedChange, sea
       </div>
 
       <StatementFileCard bankType={statement.bankType} accountName={statement.customName} ownerName={statement.ownerName} fileName={statement.fileName} count={rows.length} />
-      <StatementSummary month={statement.month} transactions={rows} />
+      <StatementSummary month={statement.month} transactions={rows} averages={detail.averages} warning={missing > 0 ? `${missing} ${missing === 1 ? 'needs' : 'need'} a category` : null} />
       <TransactionSections
         page={page}
         isIncome={(r) => r.direction === 'in'}

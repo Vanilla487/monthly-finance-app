@@ -5,6 +5,7 @@ import { toView } from './statementDetail.js'
 import { buildMonthOverview } from './monthOverview.js'
 import { getWeekBuckets } from './weekBuckets.js'
 import { incomeAmount, spendingAmount } from './moneyFlow.js'
+import { getCategoryAverages } from './categoryAverages.js'
 import { httpError } from './httpError.js'
 
 const statementsIn = (month) => getAllStatements().filter((s) => s.month === month)
@@ -38,6 +39,7 @@ export function buildMonthDetail(month) {
     income,
     outgoing,
     net: income - outgoing,
+    averages: getCategoryAverages(month),
     weeks: getWeekBuckets(year, m),
     transactions: rows.map(({ t, account }) => ({
       ...toView(t, account.id),
