@@ -2,6 +2,7 @@ import { getStatementById } from './statements.js'
 import { getAccountById, getAccountByIban } from './accounts.js'
 import { getTransactionsByStatement } from './transactions.js'
 import { getWeekBuckets } from './weekBuckets.js'
+import { getCategoryAverages } from './categoryAverages.js'
 import { spendingAmount, incomeAmount, countsAsSpending, accountNet } from './moneyFlow.js'
 
 // One transaction, as the statement and month views show it
@@ -83,6 +84,7 @@ export function buildStatementDetail(statementId) {
       net
     },
     categoryTotals,
+    averages: getCategoryAverages(statement.month, statement.account_id),
     weeks,
     transactions: transactions.map((t) => toView(t, statement.account_id))
   }

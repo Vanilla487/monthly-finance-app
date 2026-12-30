@@ -520,10 +520,6 @@
   margin-left: auto;
 }
 
-.month-count {
-  margin-left: auto;
-}
-
 .account-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -1051,11 +1047,29 @@ button.review-name:hover {
   justify-content: space-between;
 }
 
+/* Two cards: the month's result, and where the money went. They stack when narrow. */
 .statement-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.statement-summary > .card {
+  box-sizing: border-box;
+  min-width: 0;
   padding: var(--space-6) var(--space-8);
 }
 
+.summary-result {
+  flex: 1 1 360px;
+}
+
+.summary-spending {
+  flex: 4 1 560px;
+}
+
 .statement-summary .month-header {
+  flex-wrap: wrap;
   min-height: 0;
   gap: var(--space-2);
 }
@@ -1065,141 +1079,155 @@ button.review-name:hover {
   line-height: 120%;
 }
 
-.summary-body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-}
-
-.summary-left {
-  flex: 1;
-  align-self: flex-start;
-  min-width: 0;
-  max-width: 680px;
+.month-header .badge {
+  margin-left: auto;
 }
 
 .summary-flow {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-4);
-  margin: var(--space-3) 0;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 20px;
 }
 
 .summary-flow dt {
-  font-size: var(--text-xs);
-  line-height: 140%;
   color: var(--ink-muted);
 }
 
 .summary-flow dd {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-md);
-  line-height: 24px;
-  font-variant-numeric: tabular-nums;
+  margin: 0;
 }
 
 .summary-flow .summary-net {
-  margin-right: var(--space-4);
-}
-
-.summary-flow .summary-net dd {
-  margin: 0;
-  font: 400 var(--text-xl)/30px var(--heading);
+  margin-bottom: var(--space-4);
+  font: 400 var(--text-3xl)/48px var(--heading);
   color: var(--ink);
 }
 
-.summary-bars,
-.summary-legend {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-xs);
-  line-height: 17px;
-  color: var(--ink-muted);
-}
-
-.summary-bars li {
-  display: grid;
-  grid-template-columns: 104px 1fr 52px;
-  align-items: center;
-}
-
-.summary-bars li > :last-child {
-  padding-left: 10px;
-  white-space: nowrap;
-}
-
-.summary-bars .card-bar-track,
-.summary-bars .card-bar-fill {
-  display: block;
-}
-
-.summary-bars .dimmed,
-.summary-legend .dimmed {
-  opacity: 0.4;
-}
-
-.summary-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  padding: 0 88px 0 var(--space-6);
-}
-
-.summary-donut {
+.summary-flow .flow-bar {
+  container-type: inline-size;
   position: relative;
-  flex-shrink: 0;
-  width: 200px;
-  height: 200px;
+  height: 32px;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-sm);
 }
 
-.summary-donut circle {
-  transition: opacity 0.12s;
+.summary-flow .flow-bar + dt {
+  margin-top: var(--space-3);
 }
 
-.summary-donut-center {
+.flow-bar.income {
+  background: var(--positive);
+}
+
+.flow-bar.outgoing {
+  background: var(--negative);
+}
+
+/* The amount goes inside the bar when it fits, otherwise just right of it */
+.flow-bar span {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.summary-donut-center strong {
-  font: 400 var(--text-2xl)/120% var(--heading);
+  left: 100%;
+  padding: 0 var(--space-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 32px;
+  white-space: nowrap;
   color: var(--ink);
 }
 
-.summary-donut-center strong.long {
-  font-size: var(--text-xl);
+@container (min-width: 108px) {
+  .flow-bar span {
+    left: 0;
+    color: var(--ink-inverse);
+  }
 }
 
-.summary-donut-center span {
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-xs);
-  line-height: 140%;
-  color: var(--ink-secondary);
+.summary-spending header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
 }
 
-.summary-legend li {
+.summary-spending h3 {
+  font: 500 var(--text-md)/24px var(--sans);
+}
+
+.average-key {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
 }
 
-.summary-legend .dot {
-  width: 10px;
+.average-key::before,
+.category-average {
+  width: 2px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--ink-disabled);
+}
+
+.average-key::before {
+  content: '';
+}
+
+.category-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.category-bars li {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 64px 40px;
+  align-items: center;
+  gap: var(--space-4);
+  height: 28px;
+}
+
+.category-bars .card-bar-label {
+  padding-right: 0;
+}
+
+.category-bar {
+  position: relative;
   height: 10px;
-  border-radius: 50%;
+}
+
+.category-bar > :first-child {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+.category-average {
+  position: absolute;
+  top: -3px;
+  margin-left: -1px;
+  box-shadow: 0 0 0 2px var(--surface-card);
+}
+
+.category-amount,
+.category-share {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.category-amount {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.category-share {
+  color: var(--ink-muted);
+}
+
+.summary-empty {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
 }
 
 .list-search {
@@ -1271,6 +1299,18 @@ button.review-name:hover {
   text-align: center;
 }
 
+@media (max-width: 600px) {
+  .statement-summary > .card {
+    flex-basis: 100%;
+    padding-inline: var(--space-4);
+  }
+
+  .category-bars li {
+    grid-template-columns: 96px minmax(0, 1fr) 48px 32px;
+    gap: var(--space-2);
+  }
+}
+
 .txn-modal-note {
   font-size: var(--text-sm);
   line-height: 20px;
@@ -1286,14 +1326,9 @@ button.review-name:hover {
 }
 
 @media (max-width: 960px) {
-  .summary-body,
-.review-section-header,
-.review-section-aside {
+  .review-section-header,
+  .review-section-aside {
     flex-wrap: wrap;
-  }
-
-  .summary-left {
-    flex-basis: 100%;
   }
 }
 
@@ -1580,10 +1615,6 @@ button.review-name:hover {
 .icon-button {
   display: flex;
   padding: 8px;
-}
-
-.dimmed {
-  opacity: 0.35;
 }
 
 /* Shared popover menu (category picker + overflow menu) */
