@@ -16,4 +16,5 @@ export function categoryGroups(categories, direction) {
   return groups.filter((g) => g.items.length > 0)
 }
 
+// Neither spending nor income
 export const isNeutralKind = (kind) => kind === 'transfer' || kind === 'invested'

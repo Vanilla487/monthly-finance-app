@@ -3,7 +3,7 @@ import Icon from './Icon'
 import BankLogo from './BankLogo'
 import { api, showError } from './api'
 import { formatMoney, formatShortDate, countLabel } from './format'
-import { categoryGroups } from './categoryGroups'
+import { categoryGroups, isNeutralKind } from './categoryGroups'
 import { setRowCategory, applyNewRule } from './rowCategories'
 
 function suggestSubstring(rawDescription) {
@@ -27,8 +27,11 @@ export function StatementFileCard({ bankType, accountName, ownerName, fileName, 
   )
 }
 
+const gridClass = (showSource, showAccount) =>
+  `review-grid ${showSource ? 'with-source' : ''} ${showAccount ? 'with-account' : ''}`
+
 // A collapsible card with a table of transactions
-export function StatementSection({ title, aside, open, onToggle, showSource = false, children }) {
+export function StatementSection({ title, aside, open, onToggle, showSource = false, showAccount = false, children }) {
   return (
     <section className={`card review-section ${open ? 'open' : ''}`} aria-label={title}>
       <header className="review-section-header">
@@ -40,8 +43,8 @@ export function StatementSection({ title, aside, open, onToggle, showSource = fa
       </header>
       {open && (
         <div className="review-table">
-          <div className={`review-grid review-table-head ${showSource ? 'with-source' : ''}`}>
-            <span>Date</span><span>Description</span><span>Amount</span><span>Category</span>{showSource && <span>Source</span>}
+          <div className={`review-table-head ${gridClass(showSource, showAccount)}`}>
+            <span>Date</span><span>Description</span><span>Amount</span><span>Category</span>{showAccount && <span>Account</span>}{showSource && <span>Source</span>}
           </div>
           {children}
         </div>
@@ -131,7 +134,7 @@ function sourceLabel(row) {
 }
 
 // onOpen makes the description a button that shows the transaction's details
-export function StatementRow({ row, categories, showSource = false, allowEmpty, onCategory, onRuleSaved, onOpen }) {
+export function StatementRow({ row, categories, showSource = false, showAccount = false, allowEmpty, onCategory, onRuleSaved, onOpen }) {
   const [ruleOpen, setRuleOpen] = useState(false)
   const transfer = categories.find((c) => c.kind === 'transfer')
   const missedTransfer = row.ownAccountName && row.categoryKind !== 'transfer' && transfer
@@ -140,7 +143,7 @@ export function StatementRow({ row, categories, showSource = false, allowEmpty, 
 
   return (
     <div className="review-row-group">
-      <div className={`review-grid review-row ${showSource ? 'with-source' : ''}`}>
+      <div className={`review-row ${gridClass(showSource, showAccount)}`}>
         <span className="review-date">{formatShortDate(row.date)}</span>
         <span className="review-description">
           {onOpen
@@ -148,6 +151,7 @@ export function StatementRow({ row, categories, showSource = false, allowEmpty, 
             : <span className="review-name" title={row.rawDescription}>{name}</span>}
           {row.spaceName && row.spaceName !== 'Main Account' && <small>{row.spaceName}</small>}
           {row.isRefund && <small>Refund</small>}
+          {showAccount && isNeutralKind(row.categoryKind) && <small>Not counted</small>}
           {missedTransfer && (
             <small className="review-warning">
               {isIn ? 'This came from' : 'This went to'} {row.ownAccountName}.{' '}
@@ -164,6 +168,12 @@ export function StatementRow({ row, categories, showSource = false, allowEmpty, 
               : !ruleOpen && <button className="link-button" onClick={() => setRuleOpen(true)}>Save as rule</button>
           )}
         </span>
+        {showAccount && (
+          <span className="review-account">
+            <BankLogo bankType={row.bankType} />
+            <span title={row.accountName}>{row.accountName}</span>
+          </span>
+        )}
         {showSource && <span className="caption">{sourceLabel(row)}</span>}
       </div>
       {ruleOpen && row.categoryId && (
@@ -175,7 +185,7 @@ export function StatementRow({ row, categories, showSource = false, allowEmpty, 
 
 // "Matched by your rules" and "Needs a category". Each row has a `key` and `wasMatched`,
 // the section it started in, so nothing jumps away while you work.
-export function ReviewSections({ rows, setRows, categories }) {
+export function ReviewSections({ rows, setRows, categories, showAccount = false }) {
   const [matchedOpen, setMatchedOpen] = useState(false)
   const [needsOpen, setNeedsOpen] = useState(true)
 
@@ -197,8 +207,9 @@ export function ReviewSections({ rows, setRows, categories }) {
           open={matchedOpen}
           onToggle={() => setMatchedOpen(!matchedOpen)}
           showSource
+          showAccount={showAccount}
         >
-          {matched.map((r) => <StatementRow key={r.key} row={r} categories={categories} showSource onCategory={setCategory(r.key)} />)}
+          {matched.map((r) => <StatementRow key={r.key} row={r} categories={categories} showSource showAccount={showAccount} onCategory={setCategory(r.key)} />)}
         </StatementSection>
       )}
       {needs.length > 0 && (
@@ -209,8 +220,9 @@ export function ReviewSections({ rows, setRows, categories }) {
             : <span className="badge badge-done"><Icon name="check" size={16} />All done</span>}
           open={needsOpen}
           onToggle={() => setNeedsOpen(!needsOpen)}
+          showAccount={showAccount}
         >
-          {needs.map((r) => <StatementRow key={r.key} row={r} categories={categories} onCategory={setCategory(r.key)} onRuleSaved={applyRule(r.key)} />)}
+          {needs.map((r) => <StatementRow key={r.key} row={r} categories={categories} showAccount={showAccount} onCategory={setCategory(r.key)} onRuleSaved={applyRule(r.key)} />)}
         </StatementSection>
       )}
     </>

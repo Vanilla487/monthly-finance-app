@@ -133,6 +133,34 @@ test('statement view: file name, where categories came from, and saving a batch'
   await call('DELETE', url)
 })
 
+test('month view: every account, without transfers, investments not counted', async () => {
+  const [home] = await call('GET', '/api/months')
+  const detail = await call('GET', `/api/months/${month}`)
+  assert.deepEqual([detail.uploaded, detail.expected], [home.uploaded, home.total])
+  // Lewis: 3000 salary, -60 groceries, +10 back (its category was cleared above, still a
+  // refund), -5.50. Shared: -100. The 450 to Shared and the 200 into a Space don't count.
+  assert.deepEqual([detail.income, detail.outgoing, detail.net], [3000, 155.5, 2844.5])
+  assert.ok(detail.transactions.every((t) => t.categoryKind !== 'transfer'))
+  assert.deepEqual([...new Set(detail.transactions.map((t) => t.accountName))].sort(), ['N26 Lewis', 'Shared'])
+  const dates = detail.transactions.map((t) => t.date)
+  assert.deepEqual(dates, [...dates].sort())
+
+  // Saving works across accounts in one go
+  const open = detail.transactions.filter((t) => t.categoryId === null)
+  const shop = open.find((t) => t.amount === 5.5)
+  const edeka = detail.transactions.find((t) => t.accountName === 'Shared')
+  const invested = await byName('Invested')
+  const travel = await byName('Travel')
+  const after = await call('PATCH', `/api/months/${month}/categories`, {
+    changes: [{ id: shop.id, categoryId: invested.id }, { id: edeka.id, categoryId: travel.id }]
+  })
+  assert.equal(after.outgoing, 150, 'invested money is not spending')
+  assert.equal(after.transactions.find((t) => t.id === edeka.id).categoryName, 'Travel')
+
+  await call('GET', '/api/months/1999-01', undefined, 404)
+  await call('PATCH', `/api/months/${month}/categories`, { changes: [{ id: 99999, categoryId: travel.id }] }, 400)
+})
+
 test('uploading the wrong or an unfinished month is refused', async () => {
   const wrong = await call('POST', '/api/statements/preview', { accountId: lewis.id, month, csvContent: n26([['01', 'A', '', '-1.00']], '2020-01') }, 400)
   assert.match(wrong.error, /no transactions in .* The file is for January 2020/)

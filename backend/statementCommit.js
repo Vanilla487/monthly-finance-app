@@ -69,13 +69,13 @@ export function commitStatement({ accountId, month, transactions, fileName = nul
   return { statement, replaced: !!existing }
 }
 
-// Saves the categories picked in the statement view together: all of them or none.
-// changes: [{ id, categoryId, ruleId? }]
-export function saveStatementCategories(statementId, changes) {
-  const ids = new Set(getTransactionsByStatement(statementId).map((t) => t.id))
+// Saves the categories picked in the statement or month view together: all of them or
+// none. changes: [{ id, categoryId, ruleId? }], all within the given statements.
+export function saveCategories(statementIds, changes) {
+  const ids = new Set(statementIds.flatMap((id) => getTransactionsByStatement(id)).map((t) => t.id))
   db.transaction(() => {
     for (const { id, categoryId, ruleId = null } of changes) {
-      if (!ids.has(id)) throw httpError(400, `Transaction ${id} isn’t part of this statement`)
+      if (!ids.has(id)) throw httpError(400, `Transaction ${id} isn’t part of this view`)
       const category = categoryId ? getCategoryById(categoryId) : null
       if (categoryId && !category) throw httpError(400, `No category found with id: ${categoryId}`)
       const { direction } = getTransactionById(id)

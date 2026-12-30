@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isNeutralKind } from './categoryGroups'
 import { formatMoney, formatWholeMoney, monthParts } from './format'
 
 const SIZE = 200
@@ -8,13 +9,11 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 const keyOf = (categoryId) => categoryId ?? 'uncategorized'
 
-const isNeutral = (t) => t.categoryKind === 'transfer' || t.categoryKind === 'invested'
-
 // Spending by category, largest first, with refunds taken off. Mirrors backend/moneyFlow.js.
 function spendingByCategory(transactions) {
   const byCategory = new Map()
   for (const t of transactions) {
-    if (isNeutral(t) || (t.direction === 'in' && !t.isRefund)) continue
+    if (isNeutralKind(t.categoryKind) || (t.direction === 'in' && !t.isRefund)) continue
     const key = keyOf(t.categoryId)
     const entry = byCategory.get(key) ?? { key, name: t.categoryName ?? 'Uncategorized', color: t.categoryColor ?? 'grey', total: 0 }
     entry.total += t.direction === 'in' ? -t.amount : t.amount
@@ -57,17 +56,18 @@ function Donut({ slices, total, hovered, onHover }) {
   )
 }
 
-function StatementSummary({ month, transactions }) {
+// household: totals for the whole household (Month view). Otherwise the account's own
+// movements, transfers included, so the result matches its card on Home.
+function StatementSummary({ month, transactions, household = false, note }) {
   const [hoveredKey, setHoveredKey] = useState(null)
   const { name, year } = monthParts(month)
 
-  // Every movement on the account, transfers included, so the result matches Home
-  const sum = (direction) => transactions.filter((t) => t.direction === direction).reduce((total, t) => total + t.amount, 0)
-  const income = sum('in')
-  const outgoing = sum('out')
-
   const categories = spendingByCategory(transactions)
   const totalSpend = categories.reduce((total, c) => total + c.total, 0)
+  const sum = (counts) => transactions.filter(counts).reduce((total, t) => total + t.amount, 0)
+  const income = sum((t) => t.direction === 'in' && !(household && (t.isRefund || isNeutralKind(t.categoryKind))))
+  const outgoing = household ? totalSpend : sum((t) => t.direction === 'out')
+
   // A category holding only a refund is below zero; it can't be drawn
   const drawn = categories.filter((c) => c.total > 0)
   const drawnTotal = drawn.reduce((total, c) => total + c.total, 0)
@@ -85,11 +85,12 @@ function StatementSummary({ month, transactions }) {
       <header className="month-header">
         <h2>{name}</h2>
         <span className="caption">{year}</span>
+        {note && <span className="caption month-count">{note}</span>}
       </header>
       <div className="summary-body">
         <div className="summary-left">
-          <p className="summary-net">{formatMoney(income - outgoing)}</p>
           <dl className="summary-flow">
+            <div className="summary-net"><dt>Net</dt><dd>{formatMoney(income - outgoing)}</dd></div>
             <div><dt>Income</dt><dd className="amount-in">{formatMoney(income)}</dd></div>
             <div><dt>Outgoing</dt><dd className="amount-negative">{formatMoney(outgoing)}</dd></div>
           </dl>
