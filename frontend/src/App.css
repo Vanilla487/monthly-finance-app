@@ -512,13 +512,16 @@
   margin-bottom: var(--space-4);
 }
 
-.month-header .btn-secondary {
+.month-actions {
+  display: flex;
+  align-items: center;
   align-self: center;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .month-count {
   margin-left: auto;
-  margin-right: var(--space-3);
 }
 
 .account-grid {
@@ -830,6 +833,29 @@
   font-size: var(--text-sm);
 }
 
+.review-grid.with-account {
+  grid-template-columns: 56px minmax(0, 1fr) 112px 280px 184px;
+}
+
+.review-grid.with-source.with-account {
+  grid-template-columns: 56px minmax(0, 1fr) 96px 232px 200px 76px;
+}
+
+.review-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.review-account > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .review-grid.with-source {
   grid-template-columns: 56px minmax(0, 1fr) 112px 232px 80px;
 }
@@ -1034,6 +1060,11 @@ button.review-name:hover {
   gap: var(--space-2);
 }
 
+.statement-summary .month-header h2 {
+  font-size: var(--text-2xl);
+  line-height: 120%;
+}
+
 .summary-body {
   display: flex;
   align-items: center;
@@ -1048,15 +1079,9 @@ button.review-name:hover {
   max-width: 680px;
 }
 
-.summary-net {
-  font-family: var(--heading);
-  font-size: var(--text-2xl);
-  line-height: 120%;
-  color: var(--ink);
-}
-
 .summary-flow {
   display: flex;
+  align-items: flex-end;
   gap: var(--space-4);
   margin: var(--space-3) 0;
 }
@@ -1072,6 +1097,16 @@ button.review-name:hover {
   font-size: var(--text-md);
   line-height: 24px;
   font-variant-numeric: tabular-nums;
+}
+
+.summary-flow .summary-net {
+  margin-right: var(--space-4);
+}
+
+.summary-flow .summary-net dd {
+  margin: 0;
+  font: 400 var(--text-xl)/30px var(--heading);
+  color: var(--ink);
 }
 
 .summary-bars,

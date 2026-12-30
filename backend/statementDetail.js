@@ -4,6 +4,31 @@ import { getTransactionsByStatement } from './transactions.js'
 import { getWeekBuckets } from './weekBuckets.js'
 import { spendingAmount, incomeAmount, countsAsSpending, accountNet } from './moneyFlow.js'
 
+// One transaction, as the statement and month views show it
+export function toView(t, accountId) {
+  const other = getAccountByIban(t.counterparty_iban)
+  return {
+    id: t.id,
+    date: t.date,
+    rawDescription: t.raw_description,
+    displayName: t.display_name,
+    amount: t.amount,
+    direction: t.direction,
+    isRefund: !!t.is_refund,
+    isManual: !!t.is_manual,
+    categoryId: t.category_id,
+    categoryName: t.category_name,
+    categoryColor: t.category_color,
+    categoryKind: t.category_kind,
+    counterpartyIban: t.counterparty_iban,
+    spaceName: t.space_name,
+    ruleId: t.rule_id,
+    matchedBy: t.matched_by,
+    // Set when the other side is one of the household's own accounts
+    ownAccountName: other && other.id !== accountId ? other.custom_name : null
+  }
+}
+
 export function buildStatementDetail(statementId) {
   const statement = getStatementById(statementId)
   if (!statement) {
@@ -59,28 +84,6 @@ export function buildStatementDetail(statementId) {
     },
     categoryTotals,
     weeks,
-    transactions: transactions.map((t) => {
-      const other = getAccountByIban(t.counterparty_iban)
-      return {
-        id: t.id,
-        date: t.date,
-        rawDescription: t.raw_description,
-        displayName: t.display_name,
-        amount: t.amount,
-        direction: t.direction,
-        isRefund: !!t.is_refund,
-        isManual: !!t.is_manual,
-        categoryId: t.category_id,
-        categoryName: t.category_name,
-        categoryColor: t.category_color,
-        categoryKind: t.category_kind,
-        counterpartyIban: t.counterparty_iban,
-        spaceName: t.space_name,
-        ruleId: t.rule_id,
-        matchedBy: t.matched_by,
-        // Set when the other side is one of the household's own accounts
-        ownAccountName: other && other.id !== statement.account_id ? other.custom_name : null
-      }
-    })
+    transactions: transactions.map((t) => toView(t, statement.account_id))
   }
 }

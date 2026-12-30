@@ -1,5 +1,5 @@
 import { buildStatementPreview } from '../statementImport.js'
-import { commitStatement, saveStatementCategories } from '../statementCommit.js'
+import { commitStatement, saveCategories } from '../statementCommit.js'
 import { findStatementByAccountAndMonth, getAllStatements } from '../statements.js'
 import { buildStatementDetail } from '../statementDetail.js'
 import { deleteStatementCascade } from '../statementDelete.js'
@@ -65,7 +65,7 @@ export default async function statementsRoutes(fastify) {
       return reply.code(400).send({ error: 'changes array is required' })
     }
     try {
-      saveStatementCategories(id, changes)
+      saveCategories([id], changes)
       return buildStatementDetail(id)
     } catch (err) {
       return sendError(reply, err)

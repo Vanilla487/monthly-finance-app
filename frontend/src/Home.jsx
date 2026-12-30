@@ -62,7 +62,7 @@ function AccountCard({ slot, onOpenStatement, onUpload }) {
   )
 }
 
-function Home({ months, onOpenStatement, onUpload, onUploadOther }) {
+function Home({ months, onOpenMonth, onOpenStatement, onUpload, onUploadOther }) {
   return (
     <div className="home">
       {months.map((m) => {
@@ -73,12 +73,17 @@ function Home({ months, onOpenStatement, onUpload, onUploadOther }) {
             <header className="month-header">
               <h2>{name}</h2>
               <span className="caption">{year}</span>
-              {incomplete && (
-                <>
-                  <span className="caption month-count">{m.uploaded} of {m.total} statements</span>
-                  <button className="btn-secondary" onClick={() => onUpload(m.month)}>Upload</button>
-                </>
-              )}
+              <span className="month-actions">
+                {incomplete && (
+                  <>
+                    <span className="caption">{m.uploaded} of {m.total} statements</span>
+                    <button className="btn-secondary" onClick={() => onUpload(m.month)}>Upload</button>
+                  </>
+                )}
+                {m.uploaded > 0 && (
+                  <button className="btn-primary" aria-label={`Open ${name} ${year}`} onClick={() => onOpenMonth(m.month)}>Open</button>
+                )}
+              </span>
             </header>
             <div className="account-grid">
               {m.accounts.map((slot) => (

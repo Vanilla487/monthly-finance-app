@@ -7,6 +7,7 @@ import Home from './Home'
 import UploadPage from './UploadPage'
 import StatementReview from './StatementReview'
 import StatementDetail from './StatementDetail'
+import MonthDetail from './MonthDetail'
 import HouseholdDialog from './HouseholdDialog'
 import AccountsDialog from './AccountsDialog'
 import SavingsDialog from './SavingsDialog'
@@ -25,14 +26,14 @@ function App() {
   const [data, setData] = useState(null)
   const [loadError, setLoadError] = useState(null)
   // { name: 'home' } | { name: 'upload', month } | { name: 'review', month, upload }
-  // | { name: 'detail', statementId }
+  // | { name: 'detail', statementId } | { name: 'month', month }
   const [screen, setScreen] = useState({ name: 'home' })
   const [uploadAccountId, setUploadAccountId] = useState(null)
   const [dialog, setDialog] = useState(null) // null | 'household' | 'accounts' | 'savings' | 'categories' | 'rules'
   // Kept here (not in StatementDetail) so a search like "uber" stays applied
   // when going back and opening another month's statement.
   const [statementSearch, setStatementSearch] = useState('')
-  const [hasUnsaved, setHasUnsaved] = useState(false) // category picks in the statement view
+  const [hasUnsaved, setHasUnsaved] = useState(false) // category picks in the statement or month view
 
   const reload = useCallback(async () => {
     try {
@@ -58,7 +59,7 @@ function App() {
   }
 
   function confirmLeave() {
-    const unsaved = screen.name === 'review' || (screen.name === 'detail' && hasUnsaved)
+    const unsaved = screen.name === 'review' || hasUnsaved
     return !unsaved || window.confirm('Leave without saving this statement?')
   }
 
@@ -106,6 +107,7 @@ function App() {
         {screen.name === 'home' && data.setup.completed && (
           <Home
             months={data.months}
+            onOpenMonth={(month) => setScreen({ name: 'month', month })}
             onOpenStatement={(statementId) => setScreen({ name: 'detail', statementId })}
             onUpload={openUpload}
             onUploadOther={() => openUpload(nextUploadMonth.month)}
@@ -134,6 +136,16 @@ function App() {
             statementId={screen.statementId}
             onBack={goHome}
             onReupload={openUpload}
+            onUnsavedChange={setHasUnsaved}
+            searchTerm={statementSearch}
+            onSearchChange={setStatementSearch}
+          />
+        )}
+        {screen.name === 'month' && (
+          <MonthDetail
+            month={screen.month}
+            onBack={goHome}
+            onUpload={openUpload}
             onUnsavedChange={setHasUnsaved}
             searchTerm={statementSearch}
             onSearchChange={setStatementSearch}
