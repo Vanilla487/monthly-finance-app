@@ -1,16 +1,48 @@
-/* ---------- Top bar ---------- */
-.nav-bar {
+/* ---------- Layout: sidebar and page ---------- */
+.app {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+}
+
+/* Content is at most 1440px wide, with a side gutter that is always kept,
+   so the cards never touch the window edges on smaller screens. */
+.app > main {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: calc(1440px + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: var(--space-10) var(--page-gutter);
+}
+
+/* Stays in place while the page scrolls */
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: 0 0 var(--sidebar-width);
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100vh;
+  overflow-y: auto;
+  padding: var(--space-8) var(--space-4) var(--space-4);
+  border-right: 1px solid var(--border);
+  background: var(--surface-card);
+}
+
+.sidebar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--surface-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  margin: var(--space-10) 0 var(--space-8);
-  padding: var(--space-4) var(--space-8);
+  padding: 0 0 var(--space-4) var(--space-3);
 }
 
-.nav-bar h1 button {
+.sidebar-header h1 {
+  line-height: 0;
+}
+
+.sidebar-header h1 button {
   padding: 0;
   border: none;
   background: none;
@@ -20,32 +52,207 @@
   cursor: pointer;
 }
 
-.nav-buttons {
+.sidebar-toggle {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-}
-
-.nav-item {
-  padding: var(--space-2) var(--space-3);
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-md);
   background: none;
-  font: 500 var(--text-sm)/20px var(--sans);
   color: var(--ink-secondary);
   cursor: pointer;
 }
 
-.nav-item:hover {
+.sidebar-toggle:hover {
   background: var(--surface-hover);
-}
-
-.nav-item.active {
   color: var(--ink);
-  border-bottom-color: var(--action-primary);
-  background: none;
 }
 
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sidebar-item {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  font: 500 var(--text-sm)/20px var(--sans);
+  letter-spacing: inherit;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sidebar-item:hover {
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.sidebar-item[aria-current] {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+/* Inside the edge, so the sidebar's own scrolling doesn't cut the ring off */
+.sidebar :focus-visible {
+  outline-offset: -2px;
+}
+
+.sidebar-label {
+  margin: var(--space-4) 0 var(--space-1);
+  padding: 0 var(--space-3);
+  font: 500 var(--text-xs)/140% var(--sans);
+  letter-spacing: inherit;
+  color: var(--ink-muted);
+}
+
+.sidebar-household {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-4) var(--space-1) 0;
+  border-top: 1px solid var(--border);
+  font: 500 var(--text-sm)/20px var(--sans);
+  color: var(--ink);
+}
+
+.sidebar-names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-pictures {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.profile-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 2px var(--surface-card);
+  background: var(--accent);
+  color: var(--ink-inverse);
+  font-size: var(--text-sm);
+}
+
+.profile-picture + .profile-picture {
+  margin-left: -6px;
+  background: var(--cat-purple);
+}
+
+.profile-picture:nth-child(3) {
+  background: var(--ink-secondary);
+}
+
+/* Collapsed: icons only. The names stay there for screen readers. */
+@media (min-width: 769px) {
+  .app:has(> .sidebar.collapsed) {
+    --sidebar-width: 76px;
+  }
+
+  .sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    padding-left: 0;
+  }
+
+  .sidebar.collapsed .sidebar-header h1 {
+    display: none;
+  }
+
+  .sidebar.collapsed .sidebar-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sidebar.collapsed .sidebar-item span,
+  .sidebar.collapsed .sidebar-label span,
+  .sidebar.collapsed .sidebar-names {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sidebar.collapsed .sidebar-label {
+    height: 1px;
+    margin: var(--space-4) var(--space-2);
+    padding: 0;
+    background: var(--border);
+  }
+
+  .sidebar.collapsed .sidebar-household {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sidebar.collapsed .sidebar-pictures {
+    flex-direction: column;
+  }
+
+  .sidebar.collapsed .profile-picture + .profile-picture {
+    margin: -4px 0 0;
+  }
+}
+
+/* On a phone there's no room beside the page: the menu becomes a bar above it that
+   scrolls sideways. */
+@media (max-width: 768px) {
+  .app {
+    --sidebar-width: 0px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .app > main {
+    width: 100%;
+    padding-block: var(--space-6) var(--space-10);
+  }
+
+  .sidebar {
+    position: static;
+    flex: none;
+    height: auto;
+    padding: var(--space-4) var(--page-gutter) var(--space-2);
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-header {
+    padding: 0 0 var(--space-2);
+  }
+
+  .sidebar nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .sidebar-toggle,
+  .sidebar-label,
+  .sidebar-household {
+    display: none;
+  }
+}
+
+/* Menus that open from a button, like Options */
 .nav-menu {
   position: relative;
 }
@@ -53,19 +260,6 @@
 .nav-menu .category-menu {
   left: auto;
   right: 0;
-}
-
-.profile-picture {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin-left: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--ink-inverse);
-  font-size: var(--text-sm);
 }
 
 /* ---------- Shared pieces ---------- */
@@ -1007,7 +1201,8 @@
   margin-left: auto;
 }
 
-@media (max-width: 960px) {
+/* 960px of page, plus the open sidebar */
+@media (max-width: 1200px) {
   .upload-columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1325,7 +1520,8 @@ button.review-name:hover {
   white-space: nowrap;
 }
 
-@media (max-width: 960px) {
+/* 960px of page, plus the open sidebar */
+@media (max-width: 1200px) {
   .review-section-header,
   .review-section-aside {
     flex-wrap: wrap;
@@ -1523,7 +1719,7 @@ button.review-name:hover {
 
 .modal-backdrop {
   position: fixed;
-  inset: 0;
+  inset: 0 0 0 var(--sidebar-width);
   background: var(--backdrop);
   display: flex;
   align-items: center;
@@ -2405,22 +2601,5 @@ button.review-name:hover {
 
   .trends-hero {
     font-size: var(--text-3xl);
-  }
-
-  /* Room for the third link */
-  .nav-bar {
-    padding-inline: var(--space-4);
-  }
-
-  .nav-buttons {
-    gap: 0;
-  }
-
-  .nav-item {
-    padding-inline: 6px;
-  }
-
-  .profile-picture {
-    margin-left: var(--space-1);
   }
 }

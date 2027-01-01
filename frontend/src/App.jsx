@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import './App.css'
 import { api, showError } from './api'
-import NavBar from './NavBar'
+import Sidebar from './Sidebar'
 import Onboarding from './Onboarding'
 import Home from './Home'
 import UploadPage from './UploadPage'
@@ -97,6 +97,22 @@ function App() {
     setScreen({ name: 'upload', month })
   }
 
+  // The sidebar stays usable while a dialog is open. Leaving one that way loads the data
+  // again, as closing it does, because Accounts, Categories and Rules save as you go.
+  function openSettings(key) {
+    if (key === dialog) return
+    if (dialog) reload()
+    setDialog(key)
+  }
+
+  function leaveFor(open) {
+    if (!confirmLeave()) return
+    if (dialog) reload()
+    setDialog(null)
+    window.scrollTo(0, 0) // the sidebar can be used from halfway down a page
+    open({ force: true })
+  }
+
   const closeDialog = () => setDialog(null)
   const savedDialog = () => { setDialog(null); reload() }
   const uploadMonth = data.uploadMonths.find((m) => m.month === screen.month)
@@ -105,12 +121,12 @@ function App() {
 
   return (
     <div className="app">
-      <NavBar
+      <Sidebar
         members={data.members}
-        active={screen.name === 'trends' ? 'trends' : 'months'}
-        onHome={() => goHome()}
-        onTrends={data.setup.completed ? () => openTrends() : null}
-        onOpenSettings={setDialog}
+        active={dialog ?? (screen.name === 'trends' ? 'trends' : 'months')}
+        onHome={() => leaveFor(goHome)}
+        onTrends={data.setup.completed ? () => leaveFor(openTrends) : null}
+        onOpenSettings={openSettings}
       />
 
       <main>
