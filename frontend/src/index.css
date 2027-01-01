@@ -57,6 +57,10 @@
   --cat-pink: #ff006e;
   --cat-grey: #6b7280;
 
+  /* ---- Charts: livelier than --positive and --negative, for bars only, never text ---- */
+  --chart-income: #00a854;
+  --chart-outgoing: #ff1f3d;
+
   /* ---- Bank brand colors ---- */
   --bank-n26: #5eb4a2;
   --bank-apobank: #002068;

@@ -7,6 +7,7 @@ import categoriesRoutes from './routes/categories.js'
 import accountsRoutes from './routes/accounts.js'
 import transactionsRoutes from './routes/transactions.js'
 import householdRoutes from './routes/household.js'
+import trendsRoutes from './routes/trends.js'
 
 // Separate from index.js so tests can call the API without opening a port.
 export async function buildApp(options = {}) {
@@ -23,6 +24,7 @@ export async function buildApp(options = {}) {
   await fastify.register(accountsRoutes)
   await fastify.register(transactionsRoutes)
   await fastify.register(householdRoutes)
+  await fastify.register(trendsRoutes)
 
   fastify.get('/api/health', async () => {
     return { status: 'bombaclaaaart' }
