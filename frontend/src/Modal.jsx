@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+// Dims the page but not the sidebar, which stays usable. So it isn't aria-modal.
 function Modal({ onClose, children, size = 'default', label }) {
   useEffect(() => {
     function handleKeyDown(e) {
@@ -15,7 +16,7 @@ function Modal({ onClose, children, size = 'default', label }) {
 
   return (
     <div className="modal-backdrop" onClick={handleBackdropClick}>
-      <div className={`modal-panel modal-panel-${size}`} role="dialog" aria-modal="true" aria-label={label}>
+      <div className={`modal-panel modal-panel-${size}`} role="dialog" aria-label={label}>
         {children}
       </div>
     </div>

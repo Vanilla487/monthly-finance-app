@@ -142,19 +142,11 @@ textarea {
 }
 
 #root {
-  /* Content is at most 1440px wide, with a side gutter that is always kept,
-     so the cards never touch the window edges on smaller screens. */
   --page-gutter: var(--space-10);
-  width: 100%;
-  max-width: calc(1440px + 2 * var(--page-gutter));
-  padding-inline: var(--page-gutter);
-  /* Space below the last row of content, matching the 40px above the nav bar. */
-  padding-bottom: var(--space-10);
-  margin: 0 auto;
+  --sidebar-width: 240px;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
 }
 
 h1,
