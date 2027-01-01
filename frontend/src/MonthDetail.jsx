@@ -7,7 +7,7 @@ import { useTransactions } from './useTransactions'
 // One month, every account. Transfers between the household's own accounts aren't here
 // at all (the backend leaves them out). Refunds sit under Transactions, because they
 // come off Outgoing, so each list adds up to its total in the month card.
-function MonthDetail({ month, onBack, onUpload, onUnsavedChange, searchTerm, onSearchChange }) {
+function MonthDetail({ month, backLabel, onBack, onUpload, onUnsavedChange, searchTerm, onSearchChange }) {
   const page = useTransactions(`/months/${month}`, onUnsavedChange)
   const { detail, rows } = page
 
@@ -17,7 +17,7 @@ function MonthDetail({ month, onBack, onUpload, onUnsavedChange, searchTerm, onS
   return (
     <div className="review-page">
       <div className="page-topbar">
-        <button className="back-button" onClick={() => onBack()}><Icon name="chevron-left" size={16} />Months</button>
+        <button className="back-button" onClick={() => onBack()}><Icon name="chevron-left" size={16} />{backLabel}</button>
         <OptionsMenu items={[{ label: 'Upload statements', onSelect: () => onUpload(month) }]} />
       </div>
 

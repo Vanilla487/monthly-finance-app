@@ -12,7 +12,9 @@ function initials(name) {
   return name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()
 }
 
-function NavBar({ members, onHome, onOpenSettings }) {
+// onTrends: null while setting up, when there's nothing to show yet
+function NavBar({ members, active, onHome, onTrends, onOpenSettings }) {
+  const item = (key) => ({ className: active === key ? 'nav-item active' : 'nav-item', 'aria-current': active === key ? 'page' : undefined })
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
 
@@ -33,7 +35,8 @@ function NavBar({ members, onHome, onOpenSettings }) {
     <header className="nav-bar">
       <h1><button onClick={onHome}>Monthly</button></h1>
       <nav className="nav-buttons" aria-label="Main">
-        <button className="nav-item active" aria-current="page" onClick={onHome}>Months</button>
+        <button {...item('months')} onClick={onHome}>Months</button>
+        {onTrends && <button {...item('trends')} onClick={onTrends}>Trends</button>}
         <div className="nav-menu" ref={menuRef}>
           <button className="nav-item" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>Settings</button>
           {open && (

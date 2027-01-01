@@ -8,6 +8,7 @@ import UploadPage from './UploadPage'
 import StatementReview from './StatementReview'
 import StatementDetail from './StatementDetail'
 import MonthDetail from './MonthDetail'
+import Trends from './Trends'
 import HouseholdDialog from './HouseholdDialog'
 import AccountsDialog from './AccountsDialog'
 import SavingsDialog from './SavingsDialog'
@@ -26,13 +27,14 @@ function App() {
   const [data, setData] = useState(null)
   const [loadError, setLoadError] = useState(null)
   // { name: 'home' } | { name: 'upload', month } | { name: 'review', month, upload }
-  // | { name: 'detail', statementId } | { name: 'month', month }
+  // | { name: 'detail', statementId } | { name: 'month', month, from? } | { name: 'trends' }
   const [screen, setScreen] = useState({ name: 'home' })
   const [uploadAccountId, setUploadAccountId] = useState(null)
   const [dialog, setDialog] = useState(null) // null | 'household' | 'accounts' | 'savings' | 'categories' | 'rules'
   // Kept here (not in StatementDetail) so a search like "uber" stays applied
   // when going back and opening another month's statement.
   const [statementSearch, setStatementSearch] = useState('')
+  const [trendsPeriod, setTrendsPeriod] = useState('recent') // kept when opening a month from Trends and going back
   const [hasUnsaved, setHasUnsaved] = useState(false) // category picks in the statement or month view
 
   const reload = useCallback(async () => {
@@ -70,6 +72,11 @@ function App() {
     setScreen({ name: 'home' })
   }
 
+  function openTrends({ force = false } = {}) {
+    if (!force && !confirmLeave()) return
+    setScreen({ name: 'trends' })
+  }
+
   function openUpload(month, accountId = null) {
     if (!confirmLeave()) return
     setUploadAccountId(accountId)
@@ -98,7 +105,13 @@ function App() {
 
   return (
     <div className="app">
-      <NavBar members={data.members} onHome={() => goHome()} onOpenSettings={setDialog} />
+      <NavBar
+        members={data.members}
+        active={screen.name === 'trends' ? 'trends' : 'months'}
+        onHome={() => goHome()}
+        onTrends={data.setup.completed ? () => openTrends() : null}
+        onOpenSettings={setDialog}
+      />
 
       <main>
         {screen.name === 'home' && !data.setup.completed && (
@@ -144,11 +157,20 @@ function App() {
         {screen.name === 'month' && (
           <MonthDetail
             month={screen.month}
-            onBack={goHome}
+            backLabel={screen.from === 'trends' ? 'Trends' : 'Months'}
+            onBack={screen.from === 'trends' ? openTrends : goHome}
             onUpload={openUpload}
             onUnsavedChange={setHasUnsaved}
             searchTerm={statementSearch}
             onSearchChange={setStatementSearch}
+          />
+        )}
+        {screen.name === 'trends' && (
+          <Trends
+            period={trendsPeriod}
+            onSelectPeriod={setTrendsPeriod}
+            onOpenMonth={(month) => setScreen({ name: 'month', month, from: 'trends' })}
+            refreshKey={data}
           />
         )}
       </main>

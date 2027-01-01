@@ -10,9 +10,21 @@ export function formatMoney(amount) {
   return `${rounded < 0 ? '−' : ''}€${number.format(Math.abs(rounded))}`
 }
 
-// 128.4 -> "€128", for chart labels
+// 128.4 -> "€128", -5.2 -> "−€5", for charts and averages
 export function formatWholeMoney(amount) {
-  return `€${whole.format(amount)}`
+  const rounded = Math.round(amount)
+  return `${rounded < 0 ? '−' : ''}€${whole.format(Math.abs(rounded))}`
+}
+
+// 2021.4 -> "+€2,021", -154 -> "−€154", 0 -> "€0"
+export function formatSignedMoney(amount) {
+  return `${Math.round(amount) > 0 ? '+' : ''}${formatWholeMoney(amount)}`
+}
+
+// 2500 -> "€2.5k", 500 -> "€500", for chart axes
+export function formatAxisMoney(amount) {
+  if (Math.abs(amount) < 1000) return formatWholeMoney(amount)
+  return `${amount < 0 ? '−' : ''}€${plain.format(Math.abs(amount) / 1000)}k`
 }
 
 // countLabel(1, "transaction") -> "1 transaction", countLabel(2, "entry", "entries") -> "2 entries"
