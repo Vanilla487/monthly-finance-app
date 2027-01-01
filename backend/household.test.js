@@ -23,6 +23,10 @@ const n26 = (rows, m = month) =>
 const byName = async (name) => (await call('GET', '/api/categories')).find((c) => c.name === name)
 let lewis, shared, members
 
+test('the Months page is empty until a statement is saved', async () => {
+  assert.deepEqual(await call('GET', '/api/months'), [])
+})
+
 test('household: add, rename, and refuse to remove an owner', async () => {
   members = await call('PUT', '/api/members', { members: [{ name: 'Lewis' }, { name: 'Ida' }] })
   assert.deepEqual(members.map((m) => m.name), ['Lewis', 'Ida'])
@@ -176,6 +180,7 @@ test('any earlier month can be uploaded, and then shows on Home', async () => {
   assert.equal(choices[0].month, month, 'the current month is not offered')
   assert.deepEqual([choices[3].month, choices[3].uploaded, choices[3].total], [earlier, 0, 2])
 
+  assert.deepEqual((await call('GET', '/api/months')).map((m) => m.month), [month], 'months without a statement are left out')
   const preview = await call('POST', '/api/statements/preview', { accountId: lewis.id, month: earlier, csvContent: n26([['01', 'A', '', '-1.00']], earlier) })
   await call('POST', '/api/statements', preview, 201)
   const months = await call('GET', '/api/months')

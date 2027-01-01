@@ -116,8 +116,9 @@ function App() {
   const closeDialog = () => setDialog(null)
   const savedDialog = () => { setDialog(null); reload() }
   const uploadMonth = data.uploadMonths.find((m) => m.month === screen.month)
-  // The most recent month that still misses a statement, so a skipped month comes up first
-  const nextUploadMonth = data.uploadMonths.find((m) => m.uploaded < m.total) ?? data.uploadMonths[0]
+  // The most recent month without any statement. Months that only miss some have their own
+  // Upload button on the Months page.
+  const newUploadMonth = data.uploadMonths.find((m) => m.uploaded === 0) ?? data.uploadMonths[0]
 
   return (
     <div className="app">
@@ -139,7 +140,7 @@ function App() {
             onOpenMonth={(month) => setScreen({ name: 'month', month })}
             onOpenStatement={(statementId) => setScreen({ name: 'detail', statementId })}
             onUpload={openUpload}
-            onUploadOther={() => openUpload(nextUploadMonth.month)}
+            onUploadNew={() => openUpload(newUploadMonth.month)}
           />
         )}
         {screen.name === 'upload' && uploadMonth && (

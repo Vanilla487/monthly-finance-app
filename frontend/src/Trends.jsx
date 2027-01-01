@@ -261,7 +261,7 @@ function Trends({ period, onSelectPeriod, onOpenMonth, refreshKey }) {
     return (
       <div className="trends">
         <h1>Trends</h1>
-        <p className="card trends-empty">Trends show up here once you’ve saved your first statement.</p>
+        <p className="card page-empty">Trends show up here once you’ve saved your first statement.</p>
       </div>
     )
   }
@@ -274,7 +274,7 @@ function Trends({ period, onSelectPeriod, onOpenMonth, refreshKey }) {
 
   return (
     <div className="trends">
-      <header className="trends-header">
+      <header className="page-header">
         <h1>Trends</h1>
         <div className="period-switch" role="group" aria-label="Period">
           {periods.map((p) => (

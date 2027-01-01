@@ -691,6 +691,27 @@
   justify-content: flex-end;
 }
 
+/* ---------- Page title ---------- */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.home h1,
+.trends h1 {
+  line-height: 120%;
+  letter-spacing: normal;
+}
+
+.page-empty {
+  padding: var(--space-10);
+  text-align: center;
+}
+
 /* ---------- Home ---------- */
 .home {
   display: flex;
@@ -847,10 +868,6 @@
   opacity: 0;
   font: 400 var(--text-md) var(--sans);
   cursor: pointer;
-}
-
-.upload-other {
-  align-self: center;
 }
 
 .upload-count {
@@ -2040,23 +2057,9 @@ button.review-name:hover {
   line-height: 20px;
 }
 
-.trends h1 {
-  line-height: 120%;
-  letter-spacing: normal;
-}
-
 .trends .card {
   box-sizing: border-box;
   min-width: 0;
-}
-
-.trends-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-2);
 }
 
 .period-switch {
@@ -2087,11 +2090,6 @@ button.review-name:hover {
 .period-switch button[aria-pressed='true'] {
   background: var(--action-primary);
   color: var(--ink-inverse);
-}
-
-.trends-empty {
-  padding: var(--space-10);
-  text-align: center;
 }
 
 .trends-row {
