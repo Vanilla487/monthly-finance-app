@@ -62,9 +62,14 @@ function AccountCard({ slot, onOpenStatement, onUpload }) {
   )
 }
 
-function Home({ months, onOpenMonth, onOpenStatement, onUpload, onUploadOther }) {
+function Home({ months, onOpenMonth, onOpenStatement, onUpload, onUploadNew }) {
   return (
     <div className="home">
+      <header className="page-header">
+        <h1>Months</h1>
+        <button className="btn-primary" onClick={onUploadNew}>Upload a new month</button>
+      </header>
+      {months.length === 0 && <p className="card page-empty">Months show up here once you’ve saved a statement.</p>}
       {months.map((m) => {
         const { name, year } = monthParts(m.month)
         const incomplete = m.uploaded < m.total
@@ -98,7 +103,6 @@ function Home({ months, onOpenMonth, onOpenStatement, onUpload, onUploadOther })
           </section>
         )
       })}
-      <button className="btn-ghost upload-other" onClick={onUploadOther}>Upload another month</button>
     </div>
   )
 }

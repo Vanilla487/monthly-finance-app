@@ -10,12 +10,12 @@ const parseTimestamp = (value) => new Date(`${value.replace(' ', 'T')}Z`)
 
 const newestFirst = (months) => [...new Set(months)].sort().reverse()
 
-// For the home screen: one entry per month with data, plus the latest finished month
-// even when it's empty. Newest first. Each lists its accounts, uploaded or not.
-export function buildMonthOverview(today = new Date()) {
+// For the Months page: one entry per month with at least one statement. Newest first.
+// Each lists its accounts, uploaded or not.
+export function buildMonthOverview() {
   const accounts = getAllAccounts()
   const statements = getAllStatements()
-  return newestFirst([previousMonth(today), ...statements.map((s) => s.month)]).map((month) =>
+  return newestFirst(statements.map((s) => s.month)).map((month) =>
     monthEntry(month, accounts, statements, (account, inMonth) => isMissing(account, month, inMonth))
   )
 }
